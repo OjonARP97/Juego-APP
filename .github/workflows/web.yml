@@ -64,6 +64,21 @@ jobs:
           versioning: None
           allowDirtyBuild: true
 
+      - name: Probar que el juego arranque en un navegador
+        run: |
+          python3 -m http.server 8000 -d build/WebGL/WebGL >/dev/null 2>&1 &
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+          node .github/scripts/smoke-test.mjs http://localhost:8000/
+
+      - name: Guardar captura de la prueba
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: captura-prueba
+          path: smoke-test.png
+          if-no-files-found: ignore
+
       - name: Preparar para publicar
         uses: actions/upload-pages-artifact@v5
         with:
