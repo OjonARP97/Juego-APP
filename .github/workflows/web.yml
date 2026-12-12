@@ -2,7 +2,8 @@
 # - Cada cambio que entra a "main" se publica solo.
 # - En los pull requests solo se arma (para ver que compila), no se publica.
 # - También se puede lanzar a mano desde la pestaña Actions > "Versión web" > Run workflow.
-# Necesita los secretos UNITY_LICENSE, UNITY_EMAIL y UNITY_PASSWORD (ver docs/VERSION_WEB.md).
+# Necesita los secretos UNITY_EMAIL y UNITY_PASSWORD (ver docs/VERSION_WEB.md).
+# Con la licencia Personal (gratis) GameCI activa Unity con la cuenta, sin archivo de licencia.
 name: Versión web
 
 on:
@@ -26,12 +27,11 @@ jobs:
     steps:
       - name: Revisar que esté la licencia de Unity
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          if [ -z "$UNITY_LICENSE" ] || [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
-            echo "::error::Faltan los secretos de Unity (UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD). Seguí los pasos de docs/VERSION_WEB.md."
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "::error::Faltan los secretos de Unity (UNITY_EMAIL y UNITY_PASSWORD). Seguí los pasos de docs/VERSION_WEB.md."
             exit 1
           fi
 
@@ -52,10 +52,12 @@ jobs:
       - name: Armar con Unity
         uses: game-ci/unity-builder@v6
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
+          # Versión fija de Unity para armar en GitHub. Tiene que existir como imagen de GameCI
+          # (Unity 6.7 todavía no está), por eso no se usa la de ProjectVersion.txt.
+          unityVersion: 6000.3.28f1
           targetPlatform: WebGL
           buildName: WebGL
           buildMethod: JuegoApp.EditorTools.WebBuild.BuildForCI
