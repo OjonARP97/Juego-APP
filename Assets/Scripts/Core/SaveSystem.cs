@@ -14,8 +14,28 @@ namespace JuegoApp
 
         public static string FilePath => Path.Combine(Application.persistentDataPath, FileName);
 
+        // En la versión web (navegador) se guarda con PlayerPrefs, que queda en el navegador
+        // de forma segura. Los archivos sueltos ahí se pueden perder al cerrar la pestaña.
+        const string WebKey = "partida";
+
         public static SaveData Load()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try
+            {
+                var webJson = PlayerPrefs.GetString(WebKey, "");
+                if (!string.IsNullOrEmpty(webJson))
+                {
+                    var webData = JsonUtility.FromJson<SaveData>(webJson);
+                    if (webData != null) return webData;
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("No se pudo leer la partida, se empieza una nueva. " + e.Message);
+            }
+            return new SaveData();
+#endif
             try
             {
                 if (File.Exists(FilePath))
@@ -38,6 +58,11 @@ namespace JuegoApp
             {
                 data.lastSaveUtcTicks = DateTime.UtcNow.Ticks;
                 var json = JsonUtility.ToJson(data, true);
+#if UNITY_WEBGL && !UNITY_EDITOR
+                PlayerPrefs.SetString(WebKey, json);
+                PlayerPrefs.Save();
+                return;
+#endif
                 var tmp = FilePath + ".tmp";
                 File.WriteAllText(tmp, json);
                 if (File.Exists(FilePath)) File.Delete(FilePath);
@@ -51,6 +76,11 @@ namespace JuegoApp
 
         public static void Delete()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            PlayerPrefs.DeleteKey(WebKey);
+            PlayerPrefs.Save();
+            return;
+#endif
             if (File.Exists(FilePath)) File.Delete(FilePath);
         }
     }
