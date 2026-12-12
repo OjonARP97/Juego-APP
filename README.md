@@ -1,1 +1,114 @@
-# Juego-APP
+# Juego APP — Ciudad (Etapa 1)
+
+Juego de construir una ciudad en 3D, para PC y celular, hecho con **Unity**.
+
+En esta primera etapa podés:
+
+- Construir **casas**, **locales** y **fábricas** en un terreno con cuadrícula.
+- Ganar **monedas** con el tiempo (cada edificio junta monedas hasta llenarse).
+- **Recolectar** tocando el edificio o con el botón "Recolectar todo".
+- **Mejorar** cada edificio hasta nivel 10 para que gane más.
+- Subir de **nivel de jugador** con experiencia (XP) y así desbloquear edificios nuevos.
+- La partida se **guarda sola**, y al volver te pagan lo que ganaron tus edificios mientras no jugabas (hasta 8 horas).
+
+El restaurante, el garage, el banco central y la armería ya aparecen en el menú como "Próximamente". Se activan en las próximas etapas.
+
+Los edificios son formas simples (cubos y cilindros) a propósito: sirven para probar que el juego funciona. Más adelante se cambian por modelos 3D lindos.
+
+---
+
+## Paso a paso para abrir y jugar (desde cero)
+
+### 1. Instalar Unity Hub
+
+1. Entrá a https://unity.com/download y descargá **Unity Hub** (es gratis).
+2. Instalalo como cualquier programa.
+3. Abrilo e iniciá sesión. Si no tenés cuenta de Unity, creala gratis ahí mismo.
+4. Si te pregunta por la licencia, elegí **Personal** (gratis).
+
+### 2. Instalar el editor de Unity
+
+1. En Unity Hub, andá a **Installs** (Instalaciones) y tocá **Install Editor**.
+2. Elegí la última versión **Unity 6 LTS** (dice "LTS", que significa versión estable).
+3. En los módulos, marcá:
+   - **Microsoft Visual Studio Community** (para ver el código; opcional).
+   - **Android Build Support** si después querés probarlo en un celular Android.
+   - **iOS Build Support** solo si tenés una Mac y querés iPhone.
+4. Tocá **Install** y esperá (tarda un rato, son varios GB).
+
+### 3. Descargar el proyecto
+
+**Opción fácil (sin programas extra):**
+
+1. Entrá a https://github.com/ojonarp97/juego-app
+2. Tocá el botón verde **Code** y después **Download ZIP**.
+3. Descomprimí el ZIP en una carpeta fácil, por ejemplo `Documentos/JuegoAPP`.
+
+**Opción recomendada (para recibir las actualizaciones fácil):** instalá
+[GitHub Desktop](https://desktop.github.com/), iniciá sesión y usá **File > Clone repository**
+eligiendo `juego-app`. Cada vez que haya cambios nuevos, tocás **Fetch / Pull** y listo.
+
+### 4. Abrir el proyecto en Unity
+
+1. En Unity Hub, andá a **Projects** y tocá **Add** (o **Add project from disk**).
+2. Elegí la carpeta del proyecto (la que tiene adentro las carpetas `Assets`, `Packages` y `ProjectSettings`).
+3. Si aparece un aviso de que la versión del editor es distinta, elegí la versión de Unity 6 que instalaste y confirmá. Es normal.
+4. La primera vez tarda varios minutos en abrir porque prepara todo.
+5. Si aparece un cartel preguntando por el **nuevo sistema de entrada (Input System)** y pide reiniciar, tocá **Yes**. Unity se reinicia solo.
+
+Al abrir, el proyecto crea automáticamente la escena **Ciudad** (en `Assets/Scenes`).
+
+### 5. Jugar
+
+1. Arriba, en el centro del editor, tocá el botón **Play** (▶).
+2. ¡Listo! Ya estás en tu ciudad.
+3. Para salir del juego, volvé a tocar **Play**.
+
+> Si al tocar Play no ves la ciudad, andá al menú **Juego > Abrir escena Ciudad** y probá de nuevo.
+
+---
+
+## Cómo se juega
+
+| Acción | En PC | En celular |
+| --- | --- | --- |
+| Mover la cámara | Arrastrar con clic izquierdo, o teclas W A S D / flechas | Arrastrar con un dedo |
+| Acercar / alejar | Ruedita del mouse | Pellizcar con dos dedos |
+| Construir | Botón **Construir**, elegís el edificio y hacés clic en el terreno | Botón **Construir**, elegís, tocás el lugar y **Confirmar** |
+| Cancelar | Tecla Esc o clic derecho | Botón **Cancelar** |
+| Recolectar | Clic en un edificio con moneda arriba | Tocar el edificio |
+| Mejorar | Clic en el edificio y **Mejorar** | Tocar el edificio y **Mejorar** |
+
+- La **moneda amarilla** arriba de un edificio indica que tiene monedas para juntar.
+- Si la moneda se pone **naranja**, el edificio está lleno y deja de juntar hasta que recolectes.
+- La vista previa en **verde** significa que se puede construir ahí; en **rojo**, que el lugar está ocupado.
+
+### Trucos para probar
+
+Con el juego en Play, en el menú de arriba del editor:
+
+- **Juego > Trucos > +1000 monedas**
+- **Juego > Trucos > Subir de nivel**
+- **Juego > Borrar partida guardada** (empieza de cero)
+
+---
+
+## Edificios de la Etapa 1
+
+| Edificio | Tipo | Nivel para desbloquear | Precio | Ingreso en nivel 1 |
+| --- | --- | --- | --- | --- |
+| Casa | Casa | 1 | 50 | 5 cada 15s |
+| Kiosco | Local | 1 | 120 | 15 cada 30s |
+| Taller | Fábrica | 2 | 300 | 45 cada 60s |
+| Departamentos | Casa | 3 | 400 | 30 cada 30s |
+| Supermercado (2x2) | Local | 4 | 900 | 90 cada 60s |
+| Fábrica (2x2) | Fábrica | 5 | 2.000 | 250 cada 2 min |
+
+Los precios y las ganancias se cambian fácil en `Assets/Scripts/Buildings/BuildingCatalog.cs`.
+
+---
+
+## Para seguir aprendiendo
+
+- [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): cómo está organizado el código y dónde se enchufan las próximas etapas.
+- [docs/ETAPAS.md](docs/ETAPAS.md): el plan completo del juego.
