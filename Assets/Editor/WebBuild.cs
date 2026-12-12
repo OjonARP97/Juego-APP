@@ -52,7 +52,12 @@ namespace JuegoApp.EditorTools
             var ok = report.summary.result == BuildResult.Succeeded;
             Debug.Log("[Juego] Versión web: " + report.summary.result + " -> " + outputPath);
 
-            if (exitWhenDone) EditorApplication.Exit(ok ? 0 : 1);
+            if (exitWhenDone)
+            {
+                // GameCI busca este texto en la salida para saber que el armado salió bien.
+                Console.WriteLine(ok ? "Build succeeded!" : "Build failed!");
+                EditorApplication.Exit(ok ? 0 : 101);
+            }
         }
 
         /// <summary>
