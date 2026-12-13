@@ -20,7 +20,7 @@ Los edificios son formas simples (cubos y cilindros) a propósito: sirven para p
 ## Jugar desde el navegador (sin instalar nada)
 
 Hay una versión web que GitHub arma y publica sola en
-**https://ojonarp97.github.io/juego-app/** (sirve en notebook y celular).
+**https://ojonarp97.github.io/Juego-APP/** (sirve en notebook y celular).
 Para prenderla hay que hacer una sola vez los pasos de [docs/VERSION_WEB.md](docs/VERSION_WEB.md).
 
 ---

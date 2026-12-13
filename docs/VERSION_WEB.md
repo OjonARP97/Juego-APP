@@ -3,7 +3,7 @@
 GitHub arma solo una versión web del juego cada vez que hay cambios nuevos en `main`,
 y la publica en esta dirección:
 
-**https://ojonarp97.github.io/juego-app/**
+**https://ojonarp97.github.io/Juego-APP/**
 
 Se puede abrir en la notebook o en el celular (Chrome, Edge, Firefox o Safari).
 

@@ -61,9 +61,9 @@ namespace JuegoApp.EditorTools
         }
 
         /// <summary>
-        /// Crea la escena si no existe (en GitHub no está guardada) y le agrega un cubo apagado
-        /// para que Unity incluya el material estándar: los edificios se crean por código
-        /// y sin esto se verían rosados en la versión web.
+        /// Crea la escena si no existe (en GitHub no está guardada) y le agrega formas apagadas
+        /// para que Unity incluya el material estándar y los colisionadores: los edificios se crean
+        /// por código y sin esto se verían rosados o darían error en la versión web.
         /// </summary>
         static void EnsureScene()
         {
@@ -76,19 +76,17 @@ namespace JuegoApp.EditorTools
             }
 
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-            bool hasKeeper = false;
             foreach (var root in scene.GetRootGameObjects())
-                if (root.name == KeeperName) hasKeeper = true;
+                if (root.name == KeeperName) UnityEngine.Object.DestroyImmediate(root);
 
-            if (!hasKeeper)
-            {
-                var keeper = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                keeper.name = KeeperName;
-                UnityEngine.Object.DestroyImmediate(keeper.GetComponent<Collider>());
-                keeper.SetActive(false);
-                EditorSceneManager.MarkSceneDirty(scene);
-                EditorSceneManager.SaveScene(scene);
-            }
+            // Un objeto apagado de cada forma básica: así Unity incluye su material y su colisionador.
+            // Si no, la versión web los saca para ahorrar espacio y el juego da error al crearlos por código.
+            var keeper = new GameObject(KeeperName);
+            foreach (PrimitiveType type in Enum.GetValues(typeof(PrimitiveType)))
+                GameObject.CreatePrimitive(type).transform.SetParent(keeper.transform, false);
+            keeper.SetActive(false);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
 
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }

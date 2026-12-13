@@ -36,6 +36,7 @@ namespace JuegoApp
 
         void Start()
         {
+            Debug.Log("[Juego] Iniciando partida");
             var data = SaveSystem.Load();
 
             Wallet = new Wallet(data.coins, data.gems);
@@ -100,6 +101,7 @@ namespace JuegoApp
             }
 
             loaded = true;
+            Debug.Log("[Juego] Juego iniciado");
         }
 
         void SetupLight()
