@@ -180,7 +180,7 @@ namespace JuegoApp
             var reference = Screen.height > Screen.width ? new Vector2(720, 1280) : new Vector2(1280, 720);
             if (scaler.referenceResolution != reference) scaler.referenceResolution = reference;
 
-            if (PointerInput.CancelPressed && phase != Phase.Finished) { End(false); return; }
+            if (PointerInput.EscapePressed && phase != Phase.Finished) { End(false); return; }
 
             if (phase == Phase.Countdown)
             {

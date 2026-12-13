@@ -14,6 +14,7 @@ namespace JuegoApp
         static void Register()
         {
             ErrorOverlay.Install();
+            WebBrowserSettings.Apply();
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
         }

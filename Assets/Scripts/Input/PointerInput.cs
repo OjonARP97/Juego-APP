@@ -122,6 +122,20 @@ namespace JuegoApp
             }
         }
 
+        /// <summary>Solo la tecla Escape (sin clic derecho). En el celular, el navegador a veces
+        /// inventa un "clic derecho" al apretar con dos dedos, así que en la carrera se usa esto.</summary>
+        public static bool EscapePressed
+        {
+            get
+            {
+#if ENABLE_INPUT_SYSTEM
+                return Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+#else
+                return Input.GetKeyDown(KeyCode.Escape);
+#endif
+            }
+        }
+
         /// <summary>Teclas WASD / flechas para mover la cámara en PC.</summary>
         public static Vector2 KeyboardMove
         {
