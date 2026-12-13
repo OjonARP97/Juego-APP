@@ -52,6 +52,10 @@ Assets/
       CosmeticsManager.cs       Misiones (cuentan con GameEvents.RaiseMission), cofres, sorteo de premios y skins puestas
       CosmeticsScreen.cs        Pantalla "Misiones y cofres" (boceto)
       SkinScreen.cs             Pantalla "Estilo" de un edificio: pintura y adorno
+    World/
+      WorldData.cs              Provincias, países, micro y avión (acá se balancea) y qué se guarda
+      WorldManager.cs           Dónde estás, construir micro y avión, y viajar (guarda una ciudad y arma la otra)
+      WorldScreen.cs            Pantalla "Mapa" (boceto)
     Core/SelfTest.cs            Prueba automática de la carrera y del ejército (la usa GitHub con "?prueba=carrera")
     UI/                         Interfaz creada por código (HUD, menús, paneles, HoldButton,
                                 InteriorScreenBase para las pantallas de "por dentro")
@@ -66,7 +70,7 @@ Assets/
   piezas y récords en `BuildingSave.interiorJson`. Las carreras se arman en la misma escena, lejos de la ciudad
   (`RaceManager`), y se borran al terminar; se pueden pasar a una escena aparte más adelante.
   Los autos no chocan entre sí todavía (a propósito, para el boceto).
-  Los futuros micro y avión (etapa 6) se agregan como autos especiales en `GarageCatalog`.
+  El micro y el avión (etapa 6) no son autos de carrera: están en `WorldCatalog.Vehicles` y se construyen desde el garage.
 - **Etapa 4, banco central, ejército y armería (hecha, boceto):** `ArmoryInterior` guarda el ejército, la cola
   de entrenamiento, el nivel de cada tropa y las bases ganadas. `CentralBankInterior` guarda cuándo llegan los
   próximos bandidos y el historial. Las batallas usan `BattleSim` (lógica pura): el banco la corre "sin mirar"
@@ -79,7 +83,13 @@ Assets/
   `GameEvents.RaiseMission(clave, cantidad)`. Las chances de cada cofre están en `CosmeticsCatalog.Chests`
   y se muestran siempre en pantalla. La compra de gemas con dinero real es de prueba: se conecta con
   Unity IAP (Google Play / App Store) en `CosmeticsManager.BuyGemPackTest`.
-- **Etapa 6, mundos:** `SaveData.worldRegionId` guarda la provincia o país elegido.
+- **Etapa 6, mundos (hecha, boceto):** `WorldManager` (lo crea `GameManager`) sabe dónde estás (`SaveData.worldRegionId`).
+  La ciudad donde estás va en `SaveData.buildings` como siempre; las demás, en `SaveData.world.cities`, con la hora en
+  que te fuiste para pagarte al volver (hasta 8 horas). Viajar (`WorldManager.TryTravel`) guarda la ciudad actual,
+  la saca de la escena (`CityManager.ClearAll`) y arma la del destino (`CityManager.LoadBuildings`), sin recargar la escena.
+  `CityGrid.ApplyTheme` pinta el terreno, los árboles y el cielo de cada lugar. El bonus de ingreso de cada lugar se aplica
+  en `Building.IncomeAtLevel`. Cada ciudad tiene sus propios edificios (garage, banco, armería y su ejército incluidos);
+  monedas, gemas, nivel, skins y el micro y el avión son los mismos en todos lados.
 - **Etapa 7, online:** `SaveSystem` es el único lugar que lee y escribe la partida; ahí se conecta el servidor.
 
 ## Agregar un edificio nuevo

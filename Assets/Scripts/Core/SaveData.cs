@@ -18,8 +18,9 @@ namespace JuegoApp
         public long lastSaveUtcTicks = 0;
         public List<BuildingSave> buildings = new List<BuildingSave>();
 
-        // Reservado para etapas futuras (se guardan aunque todavía no se usen)
-        public string worldRegionId = "";        // Etapa 6: provincia / país ficticio elegido
+        // Etapas 5 y 6
+        public string worldRegionId = "";        // Etapa 6: provincia o país donde estás ("" = el de origen)
+        public WorldSave world = new WorldSave(); // Etapa 6: las otras ciudades, el micro y el avión
         public List<string> ownedSkins = new List<string>(); // Etapa 5: skins de cofres
         public CosmeticsSave cosmetics = new CosmeticsSave(); // Etapa 5: misiones, cofres y pintura de autos
     }

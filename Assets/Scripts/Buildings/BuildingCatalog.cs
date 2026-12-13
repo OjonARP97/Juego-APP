@@ -64,7 +64,7 @@ namespace JuegoApp
             },
             // ---------- Garage y carreras (Etapa 3) ----------
             new BuildingDefinition {
-                Id = "garage", DisplayName = "Garage", Description = "Comprá y mejorá autos, y corré carreras.",
+                Id = "garage", DisplayName = "Garage", Description = "Comprá y mejorá autos, corré carreras y construí el micro y el avión.",
                 Category = BuildingCategory.Garage, Shape = PlaceholderShape.Factory,
                 // PRUEBA: nivel 1 y precio 500 para poder probarlo desde el principio.
                 // Valores pensados para el juego final: UnlockLevel = 8, BuildCost = 5000.

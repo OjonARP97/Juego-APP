@@ -81,6 +81,7 @@ namespace JuegoApp
         public const string Train = "entrenar";
         public const string WinBattle = "ganar_batalla";
         public const string DefendBank = "defender";
+        public const string Travel = "viajar"; // Etapa 6
     }
 
     /// <summary>
@@ -172,6 +173,7 @@ namespace JuegoApp
             new MissionDefinition { Id = "m_entrenar",   Text = "Entrená {0} tropas",                Key = MissionKeys.Train,        Target = 3,   ChestId = "cofre_madera" }, // final: 15
             new MissionDefinition { Id = "m_batalla",    Text = "Ganá {0} batalla contra una base",  Key = MissionKeys.WinBattle,    Target = 1,   ChestId = "cofre_plata" },  // final: 2
             new MissionDefinition { Id = "m_defender",   Text = "Defendé el banco {0} vez",          Key = MissionKeys.DefendBank,   Target = 1,   ChestId = "cofre_plata" },  // final: 1
+            new MissionDefinition { Id = "m_viajar",     Text = "Viajá {0} vez a otra provincia o país", Key = MissionKeys.Travel, Target = 1, ChestId = "cofre_plata" },  // final: 2
         };
 
         /// <summary>Premio extra por completar todas las misiones de la tanda.</summary>

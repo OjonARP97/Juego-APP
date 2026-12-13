@@ -86,7 +86,8 @@ namespace JuegoApp
             coinsText.rectTransform.Stretch();
             coinsText.rectTransform.offsetMin = new Vector2(56, 0);
             incomeText = UIFactory.Label("PorMinuto", root, "", 18, Color.white);
-            incomeText.rectTransform.Place(new Vector2(0, 1), new Vector2(16, -80), new Vector2(260, 24));
+            incomeText.rectTransform.Place(new Vector2(0, 1), new Vector2(16, -80), new Vector2(300, 48));
+            incomeText.alignment = TextAnchor.UpperLeft;
 
             // Nivel y barra de experiencia (arriba al centro)
             var level = UIFactory.Panel("Nivel", root, UIFactory.PanelColor);
@@ -116,12 +117,14 @@ namespace JuegoApp
         void BuildBottomButtons(Transform root)
         {
             var rt = UIFactory.Rect("BotonesAbajo", root);
-            rt.Place(new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(690, 80));
+            rt.Place(new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(700, 80));
             UIFactory.Horizontal(rt.gameObject, 12, 0).childForceExpandWidth = true;
             UIFactory.Button("Construir", rt, "Construir", UIFactory.GreenColor, OpenBuildMenu, 24);
             UIFactory.Button("RecolectarTodo", rt, "Recolectar todo", UIFactory.ButtonColor, () => city.CollectAll(), 24);
             // Etapa 5: misiones, cofres y skins
             missionsBtn = UIFactory.Button("Misiones", rt, "Misiones y cofres", MissionsColor, OpenMissions, 22);
+            // Etapa 6: provincias y países
+            UIFactory.Button("Mapa", rt, "Mapa\n(viajar)", MapColor, OpenMap, 22);
             bottomButtons = rt.gameObject;
         }
 
@@ -313,6 +316,13 @@ namespace JuegoApp
         }
 
         static readonly Color MissionsColor = new Color(0.6f, 0.35f, 0.9f);
+        static readonly Color MapColor = new Color(0.15f, 0.6f, 0.6f);
+
+        void OpenMap()
+        {
+            controller.Select(null);
+            WorldScreen.Show(GameManager.Instance.World);
+        }
 
         void OpenMissions()
         {
@@ -365,7 +375,9 @@ namespace JuegoApp
             var p = city.Progress;
             levelText.text = $"Nivel {p.Level}";
             xpFill.rectTransform.anchorMax = new Vector2(p.Progress01, 1);
-            incomeText.text = $"+{UIUtil.Money(city.TotalIncomePerMinute())} por minuto";
+            var world = GameManager.Instance != null ? GameManager.Instance.World : null;
+            incomeText.text = $"+{UIUtil.Money(city.TotalIncomePerMinute())} por minuto" +
+                              (world != null ? $"\n{world.Current.DisplayName} ({world.Current.CountryName})" : "");
         }
 
         void RefreshBuildCards()
@@ -403,10 +415,12 @@ namespace JuegoApp
                         (b.IsFull ? "  <color=#FFA040>¡LLENO!</color>" : "") + "\n";
                 if (!b.IsMaxLevel)
                 {
-                    long next = (long)Mathf.Round(d.IncomeAtLevel(b.Level + 1) * (b.Interior != null ? b.Interior.IncomeMultiplier : 1f));
+                    long next = b.IncomeAtLevel(b.Level + 1);
                     body += $"Al mejorar: +{UIUtil.Money(next)} cada {UIUtil.Duration(d.CycleSeconds)}";
                 }
             }
+            if (b.RegionMultiplier > 1f && b.IncomePerCycle > 0)
+                body += $"\n<color=#7CE38B>Bonus de {GameManager.Instance.World.Current.DisplayName}: +{Mathf.RoundToInt((b.RegionMultiplier - 1f) * 100)}%</color>";
             if (b.Interior != null) body += "\n" + b.Interior.Summary;
             infoBody.supportRichText = true;
             infoBody.text = body;
