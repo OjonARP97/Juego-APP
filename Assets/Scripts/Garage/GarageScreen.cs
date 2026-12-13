@@ -171,7 +171,7 @@ namespace JuegoApp
                 info.supportRichText = true;
                 info.Size(width: 260).flexibleWidth = 1;
                 var btn = UIFactory.Button("Construir", row.transform, "", UIFactory.GreenColor,
-                    () => GameManager.Instance.World.TryBuildVehicle(vehicle), 17);
+                    () => GameManager.Instance.World.TryBuildVehicle(vehicle, current), 17);
                 btn.Size(width: 190);
                 vehicleRows.Add((vehicle, info, btn));
             }
@@ -313,8 +313,8 @@ namespace JuegoApp
                 info.text = $"<b>{v.DisplayName}</b>: {v.Description}\n" +
                     (status == VehicleStatus.Ready ? "<color=#7CE38B>¡Listo! Tocá Mapa en la ciudad para viajar</color>"
                      : status == VehicleStatus.Building ? $"<color=#FFC857>Construyéndose: faltan {UIUtil.Duration(world.SecondsLeft(v))}</color>"
-                     : $"Tarda {UIUtil.Duration(v.BuildSeconds)} en construirse");
-                bool can = world.CanBuildVehicle(v, out var why);
+                     : $"Tarda {UIUtil.Duration(v.BuildSeconds)}. Se desbloquea con nivel {v.UnlockLevel} y garage nivel {v.UnlockGarageLevel}");
+                bool can = world.CanBuildVehicle(v, current, out var why);
                 UIFactory.SetButtonText(btn, can ? $"Construir\n{UIUtil.Money(v.Price)}" : why);
                 btn.interactable = can;
                 UIFactory.SetButtonColor(btn, can && wallet.CanAfford(CurrencyType.Coins, v.Price) ? UIFactory.GreenColor : UIFactory.DisabledColor);

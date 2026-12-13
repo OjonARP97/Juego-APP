@@ -79,8 +79,8 @@ En la **Etapa 6** (provincias y países; por ahora, para probar, todo desde el n
 
 - Tocar **Mapa** (botón verde agua de abajo) para ver dónde estás y a dónde podés viajar.
 - **Construir un micro** (para ir a otras provincias de tu país) y un **avión** (para ir a otros países).
-  Se construyen desde el **garage** (o desde el Mapa si hay un garage en esa ciudad), tardan un rato y siguen
-  construyéndose con el juego cerrado. Son tuyos para siempre y sirven para ir y volver.
+  Se construyen **solo adentro del garage** (Abrir garage), se desbloquean con el **nivel del personaje** y el
+  **nivel del garage**, tardan un rato y siguen construyéndose con el juego cerrado. En el Mapa ves si ya los tenés. Son tuyos para siempre y sirven para ir y volver.
 - **Viajar**: cada provincia y cada país es un **mundo aparte con su propia ciudad** (la primera vez está vacía).
   Las monedas, las gemas, tu nivel y tus skins son los mismos en todos lados. Las ciudades donde no estás siguen
   juntando monedas (hasta 8 horas) y te las pagan cuando volvés.
@@ -96,8 +96,8 @@ En la **Etapa 6** (provincias y países; por ahora, para probar, todo desde el n
 
 | Valor | Prueba (ahora) | Final |
 | --- | --- | --- |
-| Micro | 300 monedas, 10 segundos, nivel 1 | 15.000 monedas, 1 hora, nivel 12 |
-| Avión | 600 monedas, 20 segundos, nivel 1 | 80.000 monedas, 6 horas, nivel 18 |
+| Micro | 300 monedas, 10 segundos, personaje nivel 1, garage nivel 1 | 15.000 monedas, 1 hora, personaje nivel 12, garage nivel 3 |
+| Avión | 600 monedas, 20 segundos, personaje nivel 1, garage nivel 1 | 80.000 monedas, 6 horas, personaje nivel 18, garage nivel 6 |
 | Pasaje | gratis | gratis |
 
 Por ahora los interiores, las carreras y las batallas son un **boceto**; la parte visual se trabaja más adelante.

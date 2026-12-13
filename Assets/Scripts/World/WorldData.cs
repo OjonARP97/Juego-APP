@@ -23,7 +23,7 @@ namespace JuegoApp
         public Color GroundA, GroundB, Outer, Leaves, Trunk, Sky;
     }
 
-    /// <summary>Vehículos para viajar. Se construyen en el garage y sirven en todos los mundos.</summary>
+    /// <summary>Vehículos para viajar. Se construyen solo adentro del garage y sirven en todos los mundos.</summary>
     public class TravelVehicleDefinition
     {
         public string Id;
@@ -31,7 +31,8 @@ namespace JuegoApp
         public string Description;
         public long Price;
         public float BuildSeconds;
-        public int UnlockLevel = 1;
+        public int UnlockLevel = 1;        // Nivel del personaje necesario
+        public int UnlockGarageLevel = 1;  // Nivel del garage (en la ciudad) necesario
     }
 
     /// <summary>
@@ -51,14 +52,16 @@ namespace JuegoApp
 
         public static readonly List<TravelVehicleDefinition> Vehicles = new List<TravelVehicleDefinition>
         {
-            // PRUEBA: precio 300, 10 segundos, nivel 1.  Final: precio 15.000, 1 hora, nivel 12.
+            // PRUEBA: precio 300, 10 segundos, personaje nivel 1, garage nivel 1.
+            // Final: precio 15.000, 1 hora, personaje nivel 12, garage nivel 3.
             new TravelVehicleDefinition { Id = BusId, DisplayName = "Micro",
                 Description = "Para viajar a otras provincias de tu país.",
-                Price = 300, BuildSeconds = 10, UnlockLevel = 1 },
-            // PRUEBA: precio 600, 20 segundos, nivel 1.  Final: precio 80.000, 6 horas, nivel 18.
+                Price = 300, BuildSeconds = 10, UnlockLevel = 1, UnlockGarageLevel = 1 },
+            // PRUEBA: precio 600, 20 segundos, personaje nivel 1, garage nivel 1.
+            // Final: precio 80.000, 6 horas, personaje nivel 18, garage nivel 6.
             new TravelVehicleDefinition { Id = PlaneId, DisplayName = "Avión",
                 Description = "Para viajar a otros países.",
-                Price = 600, BuildSeconds = 20, UnlockLevel = 1 },
+                Price = 600, BuildSeconds = 20, UnlockLevel = 1, UnlockGarageLevel = 1 },
         };
 
         public static readonly List<RegionDefinition> Regions = new List<RegionDefinition>

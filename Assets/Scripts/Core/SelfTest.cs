@@ -268,8 +268,11 @@ namespace JuegoApp
             if (!WorldScreen.IsOpen) Debug.LogError("[Prueba] No se abrió el mapa");
 
             gm.Wallet.Add(CurrencyType.Coins, 100000);
+            GarageInterior homeGarage = null;
+            foreach (var b in gm.City.Buildings) if (homeGarage == null) homeGarage = b.GetComponent<GarageInterior>();
+            if (homeGarage == null) { Debug.LogError("[Prueba] No hay garage para construir el micro"); yield break; }
             foreach (var v in WorldCatalog.Vehicles)
-                if (!world.TryBuildVehicle(v)) Debug.LogError("[Prueba] No se pudo construir " + v.DisplayName);
+                if (!world.TryBuildVehicle(v, homeGarage)) Debug.LogError("[Prueba] No se pudo construir " + v.DisplayName);
             if (world.Has(WorldCatalog.BusId)) Debug.LogError("[Prueba] El micro quedó listo sin esperar");
             world.DebugFinishVehicles();
             if (!world.Has(WorldCatalog.BusId) || !world.Has(WorldCatalog.PlaneId)) Debug.LogError("[Prueba] El micro o el avión no quedaron listos");
