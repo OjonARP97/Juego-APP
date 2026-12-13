@@ -27,14 +27,18 @@ Assets/
       CityController.cs         Toques/clics: seleccionar, ubicar edificios
     CameraControl/CityCamera.cs Cámara: arrastrar y zoom
     Input/PointerInput.cs       Mouse y pantalla táctil con el mismo código
+    Restaurant/
+      RestaurantData.cs         Platos y mejoras del restaurante (acá se balancea) y qué se guarda
+      RestaurantInterior.cs     Lógica del interior: hornallas, servir platos, mejoras, multiplicador
+      RestaurantScreen.cs       Pantalla del interior (boceto hecho con la interfaz)
     UI/                         Interfaz creada por código (HUD, menús, paneles)
 ```
 
 ## Dónde se enchufan las próximas etapas
 
-- **Etapa 2, restaurante:** crear un componente `RestaurantInterior` que implemente `IBuildingInterior`
-  y se agregue al edificio `restaurante`. Su `IncomeMultiplier` ya se aplica al ingreso y su estado ya
-  se guarda (`BuildingSave.interiorJson`). Después, sacar `ComingSoon = true` del catálogo.
+- **Etapa 2, restaurante (hecha):** `RestaurantInterior` implementa `IBuildingInterior` y `CityManager.Spawn`
+  lo agrega a los edificios de categoría `Restaurant`. Su estado se guarda en `BuildingSave.interiorJson`.
+  Las hornallas guardan la hora de inicio, así los platos se cocinan con el juego cerrado.
 - **Etapa 3, garage y carreras:** `GarageInterior` (también `IBuildingInterior`) para armar autos, y una
   escena aparte para las carreras. Las carreras pagan con `Wallet.Add(CurrencyType.Coins, ...)`.
 - **Etapa 4, banco central y armería:** ya están en el catálogo como `CentralBank` y `Armory`.

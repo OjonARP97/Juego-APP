@@ -67,6 +67,7 @@ namespace JuegoApp
             go.transform.position = Grid.AreaCenter(x, y, def.Size);
             var b = go.AddComponent<Building>();
             b.Init(def, x, y, Grid.CellSize, level, stored);
+            if (def.Category == BuildingCategory.Restaurant) go.AddComponent<RestaurantInterior>();
             Grid.Occupy(b, x, y, def.Size);
             buildings.Add(b);
             return b;
