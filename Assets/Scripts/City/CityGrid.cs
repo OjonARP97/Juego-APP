@@ -13,6 +13,12 @@ namespace JuegoApp
         public float CellSize { get; private set; }
 
         Building[,] cells;
+        Material groundMat;
+        GameObject outerGround;
+        Transform trees;
+        // Colores del lugar donde estás (Etapa 6). Por defecto, la llanura verde de siempre.
+        Color groundA = new Color(0.45f, 0.72f, 0.38f), groundB = new Color(0.41f, 0.67f, 0.35f);
+        Color outerColor = new Color(0.3f, 0.5f, 0.28f), leaves = new Color(0.2f, 0.5f, 0.22f), trunk = new Color(0.45f, 0.3f, 0.18f);
 
         public void Init(int width, int height, float cellSize)
         {
@@ -75,12 +81,7 @@ namespace JuegoApp
                 filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp,
             };
-            var a = new Color(0.45f, 0.72f, 0.38f);
-            var b = new Color(0.41f, 0.67f, 0.35f);
-            for (int x = 0; x < Width; x++)
-                for (int y = 0; y < Height; y++)
-                    tex.SetPixel(x, y, (x + y) % 2 == 0 ? a : b);
-            tex.Apply();
+            PaintGround(tex);
 
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "Terreno";
@@ -88,9 +89,9 @@ namespace JuegoApp
             ground.transform.SetParent(transform, false);
             // El Plane de Unity mide 10x10 unidades
             ground.transform.localScale = new Vector3(Width * CellSize / 10f, 1, Height * CellSize / 10f);
-            var mat = ground.GetComponent<Renderer>().material;
-            mat.mainTexture = tex;
-            mat.color = Color.white;
+            groundMat = ground.GetComponent<Renderer>().material;
+            groundMat.mainTexture = tex;
+            groundMat.color = Color.white;
 
             // Pasto alrededor de la zona construible
             var outer = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -99,15 +100,43 @@ namespace JuegoApp
             outer.transform.SetParent(transform, false);
             outer.transform.localPosition = new Vector3(0, -0.02f, 0);
             outer.transform.localScale = new Vector3(Width * CellSize / 10f * 3f, 1, Height * CellSize / 10f * 3f);
-            BuildingVisuals.SetColor(outer, new Color(0.3f, 0.5f, 0.28f));
+            BuildingVisuals.SetColor(outer, outerColor);
+            outerGround = outer;
         }
 
-        void CreateScenery()
+        void PaintGround(Texture2D tex)
+        {
+            for (int x = 0; x < Width; x++)
+                for (int y = 0; y < Height; y++)
+                    tex.SetPixel(x, y, (x + y) % 2 == 0 ? groundA : groundB);
+            tex.Apply();
+        }
+
+        /// <summary>
+        /// Etapa 6: pinta el terreno, los árboles y el cielo con los colores de la provincia o país.
+        /// (Boceto: solo cambian los colores; más adelante cada lugar tiene su propio paisaje.)
+        /// </summary>
+        public void ApplyTheme(RegionDefinition r)
+        {
+            if (r == null) return;
+            groundA = r.GroundA; groundB = r.GroundB; outerColor = r.Outer; leaves = r.Leaves; trunk = r.Trunk;
+            if (groundMat != null && groundMat.mainTexture is Texture2D tex) PaintGround(tex);
+            if (outerGround != null) BuildingVisuals.SetColor(outerGround, outerColor);
+            if (trees != null) { trees.gameObject.SetActive(false); Destroy(trees.gameObject); }
+            int seed = 1234;
+            if (r.Id != WorldCatalog.HomeRegionId) foreach (char ch in r.Id) seed = seed * 31 + ch; // fijo para cada lugar
+            CreateScenery(seed & 0x7FFFFFFF);
+            var cam = Camera.main;
+            if (cam != null) cam.backgroundColor = r.Sky;
+        }
+
+        void CreateScenery(int seed = 1234)
         {
             // Árboles decorativos alrededor del terreno (siempre iguales gracias a la semilla)
             var parent = new GameObject("Arboles").transform;
             parent.SetParent(transform, false);
-            var rnd = new System.Random(1234);
+            trees = parent;
+            var rnd = new System.Random(seed);
             float halfW = Width * CellSize * 0.5f, halfH = Height * CellSize * 0.5f;
             for (int i = 0; i < 70; i++)
             {
@@ -119,8 +148,8 @@ namespace JuegoApp
                 tree.localPosition = new Vector3(px, 0, pz);
                 float s = 0.8f + (float)rnd.NextDouble() * 0.7f;
                 tree.localScale = Vector3.one * s * CellSize;
-                BuildingVisuals.Part(PrimitiveType.Cylinder, tree, new Vector3(0, 0.25f, 0), new Vector3(0.12f, 0.25f, 0.12f), new Color(0.45f, 0.3f, 0.18f));
-                BuildingVisuals.Part(PrimitiveType.Sphere, tree, new Vector3(0, 0.7f, 0), new Vector3(0.55f, 0.6f, 0.55f), new Color(0.2f, 0.5f, 0.22f));
+                BuildingVisuals.Part(PrimitiveType.Cylinder, tree, new Vector3(0, 0.25f, 0), new Vector3(0.12f, 0.25f, 0.12f), trunk);
+                BuildingVisuals.Part(PrimitiveType.Sphere, tree, new Vector3(0, 0.7f, 0), new Vector3(0.55f, 0.6f, 0.55f), leaves);
             }
         }
     }

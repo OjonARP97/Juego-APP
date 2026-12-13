@@ -77,6 +77,35 @@ namespace JuegoApp
             return b;
         }
 
+        /// <summary>Arma los edificios guardados (al cargar la partida o al llegar a otra provincia o país).</summary>
+        public void LoadBuildings(List<BuildingSave> saves)
+        {
+            if (saves == null) return;
+            foreach (var bs in saves)
+            {
+                var def = BuildingCatalog.Get(bs.defId);
+                if (def == null || !Grid.IsAreaFree(bs.x, bs.y, def.Size)) continue;
+                var b = Spawn(def, bs.x, bs.y, bs.level, bs.stored);
+                b.SkinId = bs.skinId ?? "";
+                b.DecorId = bs.decorId ?? "";
+                b.RefreshLook();
+                if (b.Interior != null && !string.IsNullOrEmpty(bs.interiorJson)) b.Interior.LoadState(bs.interiorJson);
+            }
+        }
+
+        /// <summary>Etapa 6: saca todos los edificios de la escena (al viajar). Antes hay que guardarlos.</summary>
+        public void ClearAll()
+        {
+            foreach (var b in buildings)
+            {
+                if (b == null) continue;
+                Grid.Free(b.GridX, b.GridY, b.Definition.Size);
+                b.gameObject.SetActive(false); // que no se encuentre más (Destroy recién actúa al final del cuadro)
+                Destroy(b.gameObject);
+            }
+            buildings.Clear();
+        }
+
         public bool TryUpgrade(Building b)
         {
             if (b.IsMaxLevel) { GameEvents.RaiseToast("Ya está en el nivel máximo"); return false; }

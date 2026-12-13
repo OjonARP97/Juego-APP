@@ -1,4 +1,4 @@
-# Juego APP — Ciudad (Etapas 1 a 5)
+# Juego APP — Ciudad (Etapas 1 a 6)
 
 Juego de construir una ciudad en 3D, para PC y celular, hecho con **Unity**.
 
@@ -74,6 +74,31 @@ En la **Etapa 5** (misiones, cofres y skins; por ahora, para probar, desde el ni
 | Chances (plata) | 45% / 40% / 12% / 3% | igual |
 | Chances (oro) | 0% / 55% / 35% / 10% | igual |
 | Gemas por repetida | 5 / 15 / 40 / 100 | igual |
+
+En la **Etapa 6** (provincias y países; por ahora, para probar, todo desde el nivel 1, barato y rápido) podés:
+
+- Tocar **Mapa** (botón verde agua de abajo) para ver dónde estás y a dónde podés viajar.
+- **Construir un micro** (para ir a otras provincias de tu país) y un **avión** (para ir a otros países).
+  Se construyen desde el **garage** (o desde el Mapa si hay un garage en esa ciudad), tardan un rato y siguen
+  construyéndose con el juego cerrado. Son tuyos para siempre y sirven para ir y volver.
+- **Viajar**: cada provincia y cada país es un **mundo aparte con su propia ciudad** (la primera vez está vacía).
+  Las monedas, las gemas, tu nivel y tus skins son los mismos en todos lados. Las ciudades donde no estás siguen
+  juntando monedas (hasta 8 horas) y te las pagan cuando volvés.
+- Cada lugar tiene sus colores (pasto, playa, sierra, nieve, desierto) y un **bonus de ingreso**:
+
+| Lugar | País | Cómo se llega | Bonus | Nivel (prueba / final) |
+| --- | --- | --- | --- | --- |
+| Llanura Serena (origen) | Valdoria | - | +10% casas | 1 / 1 |
+| Costa Dorada | Valdoria | micro | +25% locales | 1 / 12 |
+| Sierras del Viento | Valdoria | micro | +25% fábricas | 1 / 14 |
+| Nevalia | Nevalia | avión | +40% restaurantes | 1 / 18 |
+| Arenal del Sol | Arenal del Sol | avión | +15% todos los edificios | 1 / 22 |
+
+| Valor | Prueba (ahora) | Final |
+| --- | --- | --- |
+| Micro | 300 monedas, 10 segundos, nivel 1 | 15.000 monedas, 1 hora, nivel 12 |
+| Avión | 600 monedas, 20 segundos, nivel 1 | 80.000 monedas, 6 horas, nivel 18 |
+| Pasaje | gratis | gratis |
 
 Por ahora los interiores, las carreras y las batallas son un **boceto**; la parte visual se trabaja más adelante.
 
@@ -188,6 +213,7 @@ Los precios y las ganancias se cambian fácil en `Assets/Scripts/Buildings/Build
 Los platos y las mejoras del restaurante, en `Assets/Scripts/Restaurant/RestaurantData.cs`.
 Los autos, las piezas y los circuitos, en `Assets/Scripts/Garage/GarageData.cs`.
 Las tropas, las bases enemigas y los bandidos, en `Assets/Scripts/Army/ArmyData.cs`.
+Las provincias, los países, el micro y el avión, en `Assets/Scripts/World/WorldData.cs`.
 
 ---
 

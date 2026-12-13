@@ -24,6 +24,7 @@ namespace JuegoApp
         public CityController Controller { get; private set; }
         public HUD Hud { get; private set; }
         public CosmeticsManager Cosmetics { get; private set; }
+        public WorldManager World { get; private set; }
 
         /// <summary>Modo prueba automática (?prueba=carrera en la dirección web): no guarda la partida.</summary>
         public bool TestMode { get; private set; }
@@ -75,17 +76,12 @@ namespace JuegoApp
             Controller = gameObject.AddComponent<CityController>();
             Controller.Init(City, cityCam);
 
-            // Edificios guardados
-            foreach (var bs in data.buildings)
-            {
-                var def = BuildingCatalog.Get(bs.defId);
-                if (def == null || !grid.IsAreaFree(bs.x, bs.y, def.Size)) continue;
-                var b = City.Spawn(def, bs.x, bs.y, bs.level, bs.stored);
-                b.SkinId = bs.skinId ?? "";
-                b.DecorId = bs.decorId ?? "";
-                b.RefreshLook();
-                if (b.Interior != null && !string.IsNullOrEmpty(bs.interiorJson)) b.Interior.LoadState(bs.interiorJson);
-            }
+            // Etapa 6: provincia o país donde estás (cada uno tiene su ciudad)
+            World = new WorldManager(data.world, data.worldRegionId);
+            grid.ApplyTheme(World.Current);
+
+            // Edificios guardados (de la ciudad donde estás)
+            City.LoadBuildings(data.buildings);
 
             // Interfaz
             var hud = new GameObject("HUD").AddComponent<HUD>();
@@ -153,6 +149,12 @@ namespace JuegoApp
         public void Save()
         {
             if (!loaded || TestMode) return;
+            SaveSystem.Save(CreateSaveData());
+        }
+
+        /// <summary>Junta todo lo que se guarda de la partida.</summary>
+        public SaveData CreateSaveData()
+        {
             var data = new SaveData
             {
                 coins = Wallet.Coins,
@@ -161,9 +163,11 @@ namespace JuegoApp
                 playerXp = Progress.Xp,
                 ownedSkins = new System.Collections.Generic.List<string>(Cosmetics.OwnedSkins),
                 cosmetics = Cosmetics.State,
+                worldRegionId = World.Current.Id,
+                world = World.State,
             };
             foreach (var b in City.Buildings) data.buildings.Add(b.ToSave());
-            SaveSystem.Save(data);
+            return data;
         }
 
         void OnApplicationPause(bool paused)

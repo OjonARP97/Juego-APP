@@ -65,12 +65,22 @@ namespace JuegoApp
 
         // ---------------- Ingresos ----------------
 
-        public long IncomePerCycle
+        public long IncomePerCycle => IncomeAtLevel(Level);
+
+        /// <summary>Ingreso por ciclo en un nivel, con las mejoras de adentro y el bonus de la provincia (Etapa 6).</summary>
+        public long IncomeAtLevel(int level)
+        {
+            float mult = Interior != null ? Interior.IncomeMultiplier : 1f;
+            return (long)Mathf.Round(Definition.IncomeAtLevel(level) * mult * RegionMultiplier);
+        }
+
+        /// <summary>Etapa 6: bonus de ingreso de la provincia o país donde está la ciudad (1 = sin bonus).</summary>
+        public float RegionMultiplier
         {
             get
             {
-                float mult = Interior != null ? Interior.IncomeMultiplier : 1f;
-                return (long)Mathf.Round(Definition.IncomeAtLevel(Level) * mult);
+                var world = GameManager.Instance != null ? GameManager.Instance.World : null;
+                return world != null ? world.IncomeMultiplier(Definition.Category) : 1f;
             }
         }
 

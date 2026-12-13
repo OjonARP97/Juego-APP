@@ -74,6 +74,7 @@ namespace JuegoApp
 
             yield return RunArmyTest(gm);
             yield return RunCosmeticsTest(gm);
+            yield return RunWorldTest(gm);
 
             Debug.Log("[Juego] Prueba de carrera OK");
         }
@@ -239,6 +240,78 @@ namespace JuegoApp
             if (cm.CarColor(Color.black) != CosmeticsCatalog.GetSkin("auto_dorado").Color) Debug.LogError("[Prueba] El auto no tiene la pintura");
 
             Debug.Log("[Juego] Prueba: misiones y cofres OK");
+        }
+
+        /// <summary>
+        /// Prueba de la Etapa 6: sin micro no se puede viajar; construye micro y avión en el garage,
+        /// viaja a otra provincia (ciudad vacía, colores nuevos), construye ahí, viaja a otro país
+        /// y vuelve a casa con todo como estaba (incluido el garage con sus autos).
+        /// </summary>
+        public static IEnumerator RunWorldTest(GameManager gm)
+        {
+            Debug.Log("[Juego] Prueba: provincias y países");
+            var world = gm.World;
+            if (world == null) { Debug.LogError("[Prueba] No existe el sistema de mundos"); yield break; }
+            if (world.Current.Id != WorldCatalog.HomeRegionId) Debug.LogError("[Prueba] No se empieza en la provincia de origen");
+
+            var home = world.Current;
+            var province = WorldCatalog.GetRegion("costa");
+            var country = WorldCatalog.GetRegion("nevalia");
+            int homeCount = gm.City.Buildings.Count;
+            if (homeCount == 0) { Debug.LogError("[Prueba] No hay edificios en la ciudad de origen"); yield break; }
+            if (world.CanTravel(province, out _)) Debug.LogError("[Prueba] Se pudo viajar sin micro");
+            if (world.VehicleNeededFor(province).Id != WorldCatalog.BusId) Debug.LogError("[Prueba] A otra provincia no se va en micro");
+            if (world.VehicleNeededFor(country).Id != WorldCatalog.PlaneId) Debug.LogError("[Prueba] A otro país no se va en avión");
+
+            WorldScreen.Show(world);
+            yield return new WaitForSeconds(0.5f);
+            if (!WorldScreen.IsOpen) Debug.LogError("[Prueba] No se abrió el mapa");
+
+            gm.Wallet.Add(CurrencyType.Coins, 100000);
+            foreach (var v in WorldCatalog.Vehicles)
+                if (!world.TryBuildVehicle(v)) Debug.LogError("[Prueba] No se pudo construir " + v.DisplayName);
+            if (world.Has(WorldCatalog.BusId)) Debug.LogError("[Prueba] El micro quedó listo sin esperar");
+            world.DebugFinishVehicles();
+            if (!world.Has(WorldCatalog.BusId) || !world.Has(WorldCatalog.PlaneId)) Debug.LogError("[Prueba] El micro o el avión no quedaron listos");
+            yield return new WaitForSeconds(0.3f);
+
+            // A otra provincia en micro: ciudad nueva y vacía
+            if (!world.TryTravel(province)) { Debug.LogError("[Prueba] No se pudo viajar a " + province.DisplayName); yield break; }
+            yield return null;
+            if (world.Current != province) Debug.LogError("[Prueba] No se cambió de provincia");
+            if (gm.City.Buildings.Count != 0) Debug.LogError("[Prueba] La provincia nueva no está vacía: " + gm.City.Buildings.Count);
+            var shop = SpawnSomewhere(gm, "kiosco");
+            if (shop == null) { Debug.LogError("[Prueba] No se pudo construir en la provincia nueva"); yield break; }
+            if (shop.RegionMultiplier <= 1f) Debug.LogError("[Prueba] El kiosco no tiene el bonus de la costa");
+            Debug.Log($"[Juego] Prueba: en {province.DisplayName}, kiosco con bonus x{shop.RegionMultiplier:0.00}");
+            yield return new WaitForSeconds(1.5f); // para la captura
+
+            // A otro país en avión
+            if (!world.TryTravel(country)) { Debug.LogError("[Prueba] No se pudo viajar a " + country.DisplayName); yield break; }
+            yield return null;
+            if (gm.City.Buildings.Count != 0) Debug.LogError("[Prueba] El país nuevo no está vacío");
+            if (world.BuildingCount(province) != 1) Debug.LogError("[Prueba] No se guardó la ciudad de la costa");
+
+            // Lo que se guarda
+            var save = gm.CreateSaveData();
+            if (save.worldRegionId != country.Id) Debug.LogError("[Prueba] No se guarda dónde estás");
+            if (save.world.cities.Count != 2) Debug.LogError("[Prueba] No se guardan las otras ciudades: " + save.world.cities.Count);
+            var json = JsonUtility.ToJson(save);
+            var back = JsonUtility.FromJson<SaveData>(json);
+            if (back.world.cities.Count != 2 || back.world.vehicles.Count != 2) Debug.LogError("[Prueba] Las ciudades o los vehículos no sobreviven al guardado");
+
+            // Volver a casa (otro país -> se vuelve en avión) con todo como estaba
+            if (!world.TryTravel(home)) { Debug.LogError("[Prueba] No se pudo volver a casa"); yield break; }
+            yield return null;
+            if (gm.City.Buildings.Count != homeCount) Debug.LogError($"[Prueba] Al volver hay {gm.City.Buildings.Count} edificios en vez de {homeCount}");
+            GarageInterior garage = null;
+            foreach (var b in gm.City.Buildings) if (garage == null) garage = b.GetComponent<GarageInterior>();
+            if (garage == null || !garage.Owns(GarageCatalog.GetCar("sedan"))) Debug.LogError("[Prueba] El garage volvió sin sus autos");
+            if (ArmoryInterior.Find() == null) Debug.LogError("[Prueba] La armería no volvió");
+            if (world.State.trips != 3) Debug.LogError("[Prueba] No se contaron los viajes: " + world.State.trips);
+            WorldScreen.Hide();
+
+            Debug.Log("[Juego] Prueba: provincias y países OK");
         }
     }
 }

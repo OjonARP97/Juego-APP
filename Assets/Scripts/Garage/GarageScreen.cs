@@ -21,6 +21,8 @@ namespace JuegoApp
         readonly List<(CarPartDefinition part, Text info, Button btn)> partRows = new List<(CarPartDefinition, Text, Button)>();
         readonly List<(CircuitDefinition circuit, Text info, Button race, Button trial)> circuitRows =
             new List<(CircuitDefinition, Text, Button, Button)>();
+        readonly List<(TravelVehicleDefinition v, Text info, Button btn)> vehicleRows =
+            new List<(TravelVehicleDefinition, Text, Button)>();
         CarDefinition viewing; // Auto que se está mirando (puede no ser tuyo todavía)
         float refreshTimer;
 
@@ -155,6 +157,25 @@ namespace JuegoApp
                 circuitRows.Add((circuit, info, race, trial));
             }
 
+            // ----- Micro y avión (Etapa 6) -----
+            var travelTitle = UIFactory.Label("ViajesTitulo", content, "Vehículos para viajar (se usan desde el botón Mapa)", 22, UIFactory.Gold);
+            travelTitle.Size(height: 40);
+            foreach (var v in WorldCatalog.Vehicles)
+            {
+                var vehicle = v;
+                var row = UIFactory.Panel("Vehiculo_" + v.Id, content, new Color(1, 1, 1, 0.06f));
+                row.Size(height: 74);
+                var h = UIFactory.Horizontal(row.gameObject, 10, 6);
+                h.childForceExpandWidth = false;
+                var info = UIFactory.Label("Info", row.transform, "", 17, Color.white);
+                info.supportRichText = true;
+                info.Size(width: 260).flexibleWidth = 1;
+                var btn = UIFactory.Button("Construir", row.transform, "", UIFactory.GreenColor,
+                    () => GameManager.Instance.World.TryBuildVehicle(vehicle), 17);
+                btn.Size(width: 190);
+                vehicleRows.Add((vehicle, info, btn));
+            }
+
             var note = UIFactory.Label("Nota", content,
                 "Controles: flechas o W A S D en la compu; botones en pantalla en el celular.\n" +
                 "Comparar tus tiempos de contrarreloj con amigos llega con el modo online.", 16,
@@ -283,6 +304,20 @@ namespace JuegoApp
                 UIFactory.SetButtonText(trial, "Contrarreloj");
                 UIFactory.SetButtonColor(race, open ? UIFactory.GreenColor : UIFactory.DisabledColor);
                 UIFactory.SetButtonColor(trial, open ? UIFactory.ButtonColor : UIFactory.DisabledColor);
+            }
+
+            var world = GameManager.Instance.World;
+            foreach (var (v, info, btn) in vehicleRows)
+            {
+                var status = world.StatusOf(v);
+                info.text = $"<b>{v.DisplayName}</b>: {v.Description}\n" +
+                    (status == VehicleStatus.Ready ? "<color=#7CE38B>¡Listo! Tocá Mapa en la ciudad para viajar</color>"
+                     : status == VehicleStatus.Building ? $"<color=#FFC857>Construyéndose: faltan {UIUtil.Duration(world.SecondsLeft(v))}</color>"
+                     : $"Tarda {UIUtil.Duration(v.BuildSeconds)} en construirse");
+                bool can = world.CanBuildVehicle(v, out var why);
+                UIFactory.SetButtonText(btn, can ? $"Construir\n{UIUtil.Money(v.Price)}" : why);
+                btn.interactable = can;
+                UIFactory.SetButtonColor(btn, can && wallet.CanAfford(CurrencyType.Coins, v.Price) ? UIFactory.GreenColor : UIFactory.DisabledColor);
             }
         }
 
