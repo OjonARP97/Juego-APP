@@ -73,6 +73,7 @@ namespace JuegoApp
             yield return null;
 
             yield return RunArmyTest(gm);
+            yield return RunCosmeticsTest(gm);
 
             Debug.Log("[Juego] Prueba de carrera OK");
         }
@@ -158,6 +159,86 @@ namespace JuegoApp
             CentralBankScreen.Hide();
 
             Debug.Log("[Juego] Prueba: ejército OK");
+        }
+
+        /// <summary>
+        /// Prueba de la Etapa 5: cumple las misiones, cobra los cofres, compra gemas (de prueba) y cofres,
+        /// abre todos los cofres, y pone pinturas y adornos en un edificio y en los autos.
+        /// </summary>
+        public static IEnumerator RunCosmeticsTest(GameManager gm)
+        {
+            Debug.Log("[Juego] Prueba: misiones y cofres");
+            var cm = gm.Cosmetics;
+            if (cm == null) { Debug.LogError("[Prueba] No existe el sistema de misiones y cofres"); yield break; }
+
+            foreach (var c in CosmeticsCatalog.Chests)
+            {
+                float sum = 0;
+                foreach (var o in c.Odds) sum += o;
+                if (Mathf.Abs(sum - 100f) > 0.01f) Debug.LogError($"[Prueba] Las chances del {c.DisplayName} no suman 100%: {sum}");
+            }
+
+            if (cm.Missions.Count != CosmeticsCatalog.MissionsAtOnce) Debug.LogError("[Prueba] No hay misiones: " + cm.Missions.Count);
+            CosmeticsScreen.Show(cm);
+            yield return new WaitForSeconds(0.5f);
+            if (!CosmeticsScreen.IsOpen) Debug.LogError("[Prueba] No se abrió la pantalla de misiones y cofres");
+
+            // Cumplir todas las misiones avisando lo que cuentan
+            foreach (var m in cm.Missions)
+            {
+                var def = CosmeticsCatalog.GetMission(m.missionId);
+                GameEvents.RaiseMission(def.Key, def.Target);
+            }
+            int claimed = 0;
+            foreach (var m in cm.Missions) if (cm.Claim(m)) claimed++;
+            if (claimed != CosmeticsCatalog.MissionsAtOnce) Debug.LogError("[Prueba] No se pudieron cobrar las misiones: " + claimed);
+            if (!cm.ClaimAllBonus()) Debug.LogError("[Prueba] No se pudo cobrar el premio por completar todas");
+
+            // Comprar gemas (prueba, gratis) y un cofre con gemas
+            long gems = gm.Wallet.Gems;
+            cm.BuyGemPackTest(CosmeticsCatalog.GemPacks[0]);
+            if (gm.Wallet.Gems != gems + CosmeticsCatalog.GemPacks[0].Gems) Debug.LogError("[Prueba] No se sumaron las gemas");
+            if (!cm.BuyChest(CosmeticsCatalog.Chests[0])) Debug.LogError("[Prueba] No se pudo comprar un cofre");
+            yield return new WaitForSeconds(0.3f);
+
+            // Abrir todos los cofres
+            int opened = 0;
+            foreach (var c in CosmeticsCatalog.Chests)
+                while (cm.ChestCount(c) > 0 && opened < 50)
+                {
+                    if (cm.OpenChest(c) == null) { Debug.LogError("[Prueba] No se pudo abrir " + c.DisplayName); break; }
+                    opened++;
+                }
+            if (opened < 2) Debug.LogError("[Prueba] Se abrieron muy pocos cofres: " + opened);
+            if (cm.OwnedSkins.Count == 0) Debug.LogError("[Prueba] Los cofres no dieron skins");
+            Debug.Log($"[Juego] Prueba: {opened} cofres abiertos, {cm.OwnedSkins.Count} skins");
+            yield return new WaitForSeconds(0.5f);
+            CosmeticsScreen.Hide();
+
+            // Pinturas y adornos en un edificio (todos los adornos, para ver que se arman bien)
+            var house = SpawnSomewhere(gm, BuildingCatalog.All[0].Id);
+            if (house == null) { Debug.LogError("[Prueba] No hay lugar para la casa de prueba"); yield break; }
+            foreach (var s in CosmeticsCatalog.Skins)
+            {
+                cm.DebugGiveSkin(s.Id);
+                if (s.Kind == SkinKind.CarPaint) continue;
+                if (!cm.ApplyToBuilding(house, s.Kind, s.Id)) Debug.LogError("[Prueba] No se pudo poner " + s.DisplayName);
+                yield return null;
+            }
+            if (house.SkinId != "pint_neon" || house.DecorId != "deco_estatua") Debug.LogError("[Prueba] El edificio no quedó con la skin puesta");
+            if (house.transform.Find("Cuerpo/Adorno") == null) Debug.LogError("[Prueba] No se ve el adorno");
+            var save = house.ToSave();
+            if (save.skinId != "pint_neon" || save.decorId != "deco_estatua") Debug.LogError("[Prueba] La skin no se guarda");
+
+            SkinScreen.Show(house, cm);
+            yield return new WaitForSeconds(0.3f);
+            if (!SkinScreen.IsOpen) Debug.LogError("[Prueba] No se abrió la pantalla de estilo");
+            SkinScreen.Hide();
+
+            if (!cm.SetCarSkin("auto_dorado")) Debug.LogError("[Prueba] No se pudo pintar el auto");
+            if (cm.CarColor(Color.black) != CosmeticsCatalog.GetSkin("auto_dorado").Color) Debug.LogError("[Prueba] El auto no tiene la pintura");
+
+            Debug.Log("[Juego] Prueba: misiones y cofres OK");
         }
     }
 }

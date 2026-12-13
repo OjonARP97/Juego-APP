@@ -54,6 +54,7 @@ namespace JuegoApp
 
             Spawn(def, x, y, 1, 0);
             Progress.AddXp(def.BuildXp);
+            GameEvents.RaiseMission(MissionKeys.Build);
             GameEvents.RaiseToast($"¡{def.DisplayName} construido! +{def.BuildXp} XP");
             GameEvents.RaiseCityChanged();
             return true;
@@ -84,6 +85,7 @@ namespace JuegoApp
             long xp = b.Definition.UpgradeXp(b.Level);
             b.LevelUp();
             Progress.AddXp(xp);
+            GameEvents.RaiseMission(MissionKeys.Upgrade);
             GameEvents.RaiseToast($"{b.Definition.DisplayName} subió a nivel {b.Level}. +{xp} XP");
             GameEvents.RaiseCityChanged();
             return true;
@@ -96,6 +98,7 @@ namespace JuegoApp
             {
                 Wallet.Add(CurrencyType.Coins, amount);
                 Progress.AddXp(Math.Max(1, amount / 20));
+                GameEvents.RaiseMission(MissionKeys.CollectCoins, amount);
             }
             return amount;
         }

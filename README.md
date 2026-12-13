@@ -1,4 +1,4 @@
-# Juego APP — Ciudad (Etapas 1 a 4)
+# Juego APP — Ciudad (Etapas 1 a 5)
 
 Juego de construir una ciudad en 3D, para PC y celular, hecho con **Unity**.
 
@@ -47,6 +47,33 @@ En la **Etapa 4** (banco central y armería; por ahora, para probar, se construy
   Con el botón **Mirar simulacro** ves en 3D cómo sería el próximo ataque, sin que pase nada de verdad.
   El botón violeta **Bandidos ya** hace que lleguen al instante (solo para probar).
 - Atacar y defenderte de **otros jugadores** llega con el modo online (etapa 7).
+
+En la **Etapa 5** (misiones, cofres y skins; por ahora, para probar, desde el nivel 1 y con 300 gemas de regalo) podés:
+
+- Tocar **Misiones y cofres** (botón violeta de abajo). Hay **3 misiones** a la vez (construir, mejorar, recolectar,
+  servir platos, correr, ganar carreras, entrenar tropas, ganar batallas, defender el banco). Cada una da un **cofre**,
+  y si completás las 3 ganás un **cofre de oro**. Se renuevan cada 10 minutos (prueba; final: una vez por día).
+  El botón **Misiones nuevas ya** las cambia al instante (solo para probar).
+- **Cofres**: de madera (1 premio), de plata (2) y de oro (3). Traen **solo skins** (cambian cómo se ve, nunca dan
+  ventajas). **Siempre se ven las chances** de cada rareza, y con **Ver la chance de cada premio** ves la de cada skin.
+  Si te sale una repetida, te devuelven gemas.
+- **Comprar gemas** con dinero real: por ahora es de prueba y **no cobra nada** (te da las gemas gratis).
+- **Skins**: pinturas de edificio, pinturas de auto y adornos (bandera, macetas, antena, luces, cartel de neón y
+  estatua). Para usarlas en un edificio, tocalo y elegí **Estilo**. La pintura de los autos se elige en
+  Misiones y cofres y se ve en las carreras.
+
+| Valor | Prueba (ahora) | Final |
+| --- | --- | --- |
+| Nivel para misiones y cofres | 1 | 4 |
+| Gemas de regalo al empezar | 300 | 0 |
+| Misiones nuevas | cada 10 min | cada 24 h |
+| Cofre de madera / plata / oro | 20 / 50 / 100 gemas | 60 / 150 / 400 gemas |
+| Objetivos de misiones | bajos (1 a 3, 200 monedas) | anotados en `CosmeticsData.cs` (3 a 15, 5.000 monedas) |
+| Paquetes de gemas | gratis | 80 = US$ 0,99 · 500 = US$ 4,99 · 1200 = US$ 9,99 |
+| Chances (madera) | 75% común, 20% raro, 4,5% épico, 0,5% legendario | igual |
+| Chances (plata) | 45% / 40% / 12% / 3% | igual |
+| Chances (oro) | 0% / 55% / 35% / 10% | igual |
+| Gemas por repetida | 5 / 15 / 40 / 100 | igual |
 
 Por ahora los interiores, las carreras y las batallas son un **boceto**; la parte visual se trabaja más adelante.
 

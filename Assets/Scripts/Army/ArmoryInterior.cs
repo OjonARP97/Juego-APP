@@ -177,6 +177,7 @@ namespace JuegoApp
             if (state.queue.Count == 0) state.queueHeadStartTicks = DateTime.UtcNow.Ticks;
             state.queue.Add(u.Id);
             gm.Progress.AddXp(Math.Max(2, u.Cost / 30));
+            GameEvents.RaiseMission(MissionKeys.Train);
             Changed?.Invoke();
             return true;
         }
@@ -287,6 +288,7 @@ namespace JuegoApp
                 bool first = !IsBeaten(b);
                 if (first) state.basesBeaten.Add(b.Id);
                 state.battlesWon++;
+                GameEvents.RaiseMission(MissionKeys.WinBattle);
                 long xp = Math.Max(20, coins / 10);
                 gm.Wallet.Add(CurrencyType.Coins, coins);
                 gm.Progress.AddXp(xp);

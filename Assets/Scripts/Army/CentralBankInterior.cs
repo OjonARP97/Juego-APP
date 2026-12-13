@@ -148,6 +148,7 @@ namespace JuegoApp
             else
             {
                 state.raidsDefended++;
+                GameEvents.RaiseMission(MissionKeys.DefendBank);
                 state.raidCount++;
                 state.lastRaidText = "¡Defendiste el banco de los bandidos!";
             }

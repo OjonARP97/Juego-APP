@@ -21,6 +21,7 @@ namespace JuegoApp
         // Reservado para etapas futuras (se guardan aunque todavía no se usen)
         public string worldRegionId = "";        // Etapa 6: provincia / país ficticio elegido
         public List<string> ownedSkins = new List<string>(); // Etapa 5: skins de cofres
+        public CosmeticsSave cosmetics = new CosmeticsSave(); // Etapa 5: misiones, cofres y pintura de autos
     }
 
     [Serializable]
@@ -31,7 +32,8 @@ namespace JuegoApp
         public int y;
         public int level = 1;
         public double stored;          // Monedas acumuladas sin recolectar
-        public string skinId = "";     // Etapa 5: skin aplicada
+        public string skinId = "";     // Etapa 5: pintura aplicada
+        public string decorId = "";    // Etapa 5: adorno aplicado
         public string interiorJson = ""; // Etapas 2 y 3: estado del interior
     }
 }

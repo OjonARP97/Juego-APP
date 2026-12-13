@@ -159,6 +159,7 @@ namespace JuegoApp
             var gm = GameManager.Instance;
             gm.Wallet.Add(CurrencyType.Coins, coins);
             gm.Progress.AddXp(Math.Max(1, coins / 25));
+            GameEvents.RaiseMission(MissionKeys.ServeDish);
             Changed?.Invoke();
             return coins;
         }

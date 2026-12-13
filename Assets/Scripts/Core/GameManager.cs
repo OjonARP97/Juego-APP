@@ -23,6 +23,7 @@ namespace JuegoApp
         public CityManager City { get; private set; }
         public CityController Controller { get; private set; }
         public HUD Hud { get; private set; }
+        public CosmeticsManager Cosmetics { get; private set; }
 
         /// <summary>Modo prueba automática (?prueba=carrera en la dirección web): no guarda la partida.</summary>
         public bool TestMode { get; private set; }
@@ -45,6 +46,7 @@ namespace JuegoApp
 
             Wallet = new Wallet(data.coins, data.gems);
             Progress = new PlayerProgress(data.playerLevel, data.playerXp);
+            Cosmetics = new CosmeticsManager(data.cosmetics, data.ownedSkins, Wallet, Progress);
 
             SetupLight();
 
@@ -80,6 +82,8 @@ namespace JuegoApp
                 if (def == null || !grid.IsAreaFree(bs.x, bs.y, def.Size)) continue;
                 var b = City.Spawn(def, bs.x, bs.y, bs.level, bs.stored);
                 b.SkinId = bs.skinId ?? "";
+                b.DecorId = bs.decorId ?? "";
+                b.RefreshLook();
                 if (b.Interior != null && !string.IsNullOrEmpty(bs.interiorJson)) b.Interior.LoadState(bs.interiorJson);
             }
 
@@ -136,6 +140,7 @@ namespace JuegoApp
         {
             if (!loaded) return;
             City.Tick(Time.deltaTime);
+            Cosmetics.RefreshMissionsIfDue();
 
             autoSaveTimer += Time.unscaledDeltaTime;
             if (autoSaveTimer >= AutoSaveSeconds)
@@ -154,6 +159,8 @@ namespace JuegoApp
                 gems = Wallet.Gems,
                 playerLevel = Progress.Level,
                 playerXp = Progress.Xp,
+                ownedSkins = new System.Collections.Generic.List<string>(Cosmetics.OwnedSkins),
+                cosmetics = Cosmetics.State,
             };
             foreach (var b in City.Buildings) data.buildings.Add(b.ToSave());
             SaveSystem.Save(data);
