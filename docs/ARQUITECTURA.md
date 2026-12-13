@@ -31,7 +31,16 @@ Assets/
       RestaurantData.cs         Platos y mejoras del restaurante (acá se balancea) y qué se guarda
       RestaurantInterior.cs     Lógica del interior: hornallas, servir platos, mejoras, multiplicador
       RestaurantScreen.cs       Pantalla del interior (boceto hecho con la interfaz)
-    UI/                         Interfaz creada por código (HUD, menús, paneles)
+    Garage/
+      GarageData.cs             Autos, piezas y circuitos (acá se balancea) y qué se guarda
+      GarageInterior.cs         Lógica del garage: comprar autos, mejorar piezas, premios y récords
+      GarageScreen.cs           Pantalla del garage (boceto hecho con la interfaz)
+    Racing/
+      RaceTrack.cs              Arma el circuito en 3D a partir de sus puntos y sabe dónde está cada auto
+      RaceCar.cs                Un auto: física simple, vueltas, y manejo automático de los bots
+      RaceManager.cs            La carrera: largada, cámara, controles en pantalla y resultado
+    Core/SelfTest.cs            Prueba automática de la carrera (la usa GitHub con "?prueba=carrera")
+    UI/                         Interfaz creada por código (HUD, menús, paneles, HoldButton)
 ```
 
 ## Dónde se enchufan las próximas etapas
@@ -39,8 +48,11 @@ Assets/
 - **Etapa 2, restaurante (hecha):** `RestaurantInterior` implementa `IBuildingInterior` y `CityManager.Spawn`
   lo agrega a los edificios de categoría `Restaurant`. Su estado se guarda en `BuildingSave.interiorJson`.
   Las hornallas guardan la hora de inicio, así los platos se cocinan con el juego cerrado.
-- **Etapa 3, garage y carreras:** `GarageInterior` (también `IBuildingInterior`) para armar autos, y una
-  escena aparte para las carreras. Las carreras pagan con `Wallet.Add(CurrencyType.Coins, ...)`.
+- **Etapa 3, garage y carreras (hecha, boceto):** `GarageInterior` (también `IBuildingInterior`) guarda autos,
+  piezas y récords en `BuildingSave.interiorJson`. Las carreras se arman en la misma escena, lejos de la ciudad
+  (`RaceManager`), y se borran al terminar; se pueden pasar a una escena aparte más adelante.
+  Los autos no chocan entre sí todavía (a propósito, para el boceto).
+  Los futuros micro y avión (etapa 6) se agregan como autos especiales en `GarageCatalog`.
 - **Etapa 4, banco central y armería:** ya están en el catálogo como `CentralBank` y `Armory`.
 - **Etapa 5, cofres y skins:** las skins se guardan en `SaveData.ownedSkins` y en `BuildingSave.skinId`.
   La moneda premium es `CurrencyType.Gems`. Las probabilidades de cada cofre se van a definir en datos

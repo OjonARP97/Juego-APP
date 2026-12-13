@@ -1,4 +1,4 @@
-# Juego APP — Ciudad (Etapas 1 y 2)
+# Juego APP — Ciudad (Etapas 1, 2 y 3)
 
 Juego de construir una ciudad en 3D, para PC y celular, hecho con **Unity**.
 
@@ -19,9 +19,23 @@ En la **Etapa 2** (restaurante; por ahora, para probar, se puede construir desde
 - **Mejorar el local por dentro**: Cocina (más hornallas), Chef (cocina más rápido), Mesas, Mozos y Decoración
   (más ingreso) y Menú (platos nuevos). Con todo al máximo el restaurante gana unas 3,5 veces más que uno común.
 
-El garage, el banco central y la armería ya aparecen en el menú como "Próximamente". Se activan en las próximas etapas.
+En la **Etapa 3** (garage; por ahora, para probar, se puede construir desde el nivel 1 por 500 monedas) podés:
 
-Por ahora el interior es un **boceto** con botones; la parte visual se trabaja más adelante.
+- Construir un **garage** y **abrirlo** (botón naranja "Abrir garage").
+- **Comprar autos**: Compacto (de regalo), Camioneta, Sedán y Coupé deportiva. Cada uno tiene
+  velocidad, aceleración, giro y agarre fuera de la pista distintos.
+- **Mejorar las piezas** de cada auto: Motor, Turbo, Neumáticos y Suspensión.
+- **Correr** en 3 circuitos (Óvalo del barrio, Costanera y Sierras):
+  - **Carrera contra 3 bots**: según el puesto ganás más o menos monedas.
+  - **Contrarreloj**: corrés solo y se guarda tu récord. Si lo superás, ganás monedas.
+- Controles: flechas o W A S D en la compu; en el celular, botones en pantalla
+  (izquierda y derecha abajo a la izquierda; acelerar y freno abajo a la derecha).
+  Si te salís mucho, tocá **Volver a la pista**.
+- Cuantos más autos y mejoras tengas, más ingreso pasivo da el garage.
+
+El banco central y la armería ya aparecen en el menú como "Próximamente". Se activan en las próximas etapas.
+
+Por ahora los interiores y las carreras son un **boceto**; la parte visual se trabaja más adelante.
 
 Los edificios son formas simples (cubos y cilindros) a propósito: sirven para probar que el juego funciona. Más adelante se cambian por modelos 3D lindos.
 
@@ -126,9 +140,11 @@ Con el juego en Play, en el menú de arriba del editor:
 | Fábrica (2x2) | Fábrica | 5 | 2.000 | 250 cada 2 min |
 
 | Restaurante (2x2, máx. 3) | Local con interior | 1 (prueba; final: 6) | 300 (prueba; final: 3.000) | 300 cada 90s, más los platos |
+| Garage (2x2, máx. 1) | Garage con autos | 1 (prueba; final: 8) | 500 (prueba; final: 5.000) | 400 cada 2 min, más las carreras |
 
 Los precios y las ganancias se cambian fácil en `Assets/Scripts/Buildings/BuildingCatalog.cs`.
 Los platos y las mejoras del restaurante, en `Assets/Scripts/Restaurant/RestaurantData.cs`.
+Los autos, las piezas y los circuitos, en `Assets/Scripts/Garage/GarageData.cs`.
 
 ---
 

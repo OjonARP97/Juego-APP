@@ -44,5 +44,13 @@ namespace JuegoApp
             if (s < 3600) return (s / 60) + "m" + (s % 60 > 0 ? " " + (s % 60) + "s" : "");
             return (s / 3600) + "h " + ((s % 3600) / 60) + "m";
         }
+
+        /// <summary>Segundos -> "1:02.35" (tiempo de carrera). 0 o menos = "--".</summary>
+        public static string RaceTime(float seconds)
+        {
+            if (seconds <= 0) return "--";
+            int cents = Mathf.RoundToInt(seconds * 100f);
+            return $"{cents / 6000}:{(cents / 100) % 60:00}.{cents % 100:00}";
+        }
     }
 }

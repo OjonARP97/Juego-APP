@@ -1,51 +1,90 @@
 // Prueba rápida de la versión web: abre el juego en un Chrome sin pantalla,
 // espera a que arranque y muestra todo lo que el juego escribió en la consola.
-// Falla si el juego no llega a decir "[Juego] Juego iniciado".
+// 1) Falla si el juego no llega a decir "[Juego] Juego iniciado".
+// 2) Después abre el juego con "?prueba=carrera": el juego arma un garage y corre solo una carrera.
+//    Falla si no llega a decir "[Juego] Prueba de carrera OK" o si hubo errores.
 import { chromium } from 'playwright';
 
 const url = process.argv[2] || 'http://localhost:8000/';
-const timeoutMs = 180000;
 
 const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 
-let started = false;
-let failed = null;
-const errors = [];
-page.on('console', (msg) => {
-  const text = msg.text();
-  console.log(`[consola ${msg.type()}] ${text}`);
-  if (text.includes('[Juego] Juego iniciado')) started = true;
-  if (msg.type() === 'error') errors.push(text);
-});
-page.on('pageerror', (err) => console.log(`[error de página] ${err.message}`));
-page.on('dialog', async (dialog) => {
-  console.log(`[alerta] ${dialog.message()}`);
-  failed = dialog.message();
-  await dialog.dismiss();
-});
+async function run(pageUrl, { doneText, timeoutMs, shotFile, shotWhen }) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  let done = false;
+  let failed = null;
+  let shotPending = false;
+  const errors = [];
+  page.on('console', (msg) => {
+    const text = msg.text();
+    console.log(`[consola ${msg.type()}] ${text}`);
+    if (text.includes(doneText)) done = true;
+    if (shotWhen && text.includes(shotWhen)) shotPending = true;
+    if (msg.type() === 'error') errors.push(text);
+  });
+  page.on('pageerror', (err) => console.log(`[error de página] ${err.message}`));
+  page.on('dialog', async (dialog) => {
+    console.log(`[alerta] ${dialog.message()}`);
+    failed = dialog.message();
+    await dialog.dismiss();
+  });
 
-await page.goto(url);
-const t0 = Date.now();
-while (!started && !failed && Date.now() - t0 < timeoutMs) {
-  await page.waitForTimeout(1000);
+  await page.goto(pageUrl);
+  const t0 = Date.now();
+  let shotTaken = false;
+  while (!done && !failed && Date.now() - t0 < timeoutMs) {
+    await page.waitForTimeout(500);
+    if (shotPending && !shotTaken) {
+      shotTaken = true;
+      await page.screenshot({ path: shotFile });
+      printJpeg(await page.screenshot({ type: 'jpeg', quality: 40 }));
+    }
+  }
+  if (!shotWhen) {
+    await page.waitForTimeout(5000);
+    await page.screenshot({ path: shotFile });
+    printJpeg(await page.screenshot({ type: 'jpeg', quality: 40 }));
+  } else {
+    await page.waitForTimeout(1000);
+  }
+  await page.close();
+  return { done, failed, errors };
 }
-await page.waitForTimeout(5000);
-await page.screenshot({ path: 'smoke-test.png' });
-const jpg = await page.screenshot({ type: 'jpeg', quality: 40 });
-console.log('CAPTURA_JPEG_BASE64_INICIO');
-console.log(jpg.toString('base64'));
-console.log('CAPTURA_JPEG_BASE64_FIN');
+
+function printJpeg(jpg) {
+  console.log('CAPTURA_JPEG_BASE64_INICIO');
+  console.log(jpg.toString('base64'));
+  console.log('CAPTURA_JPEG_BASE64_FIN');
+}
+
+function check(result, what) {
+  if (!result.done) {
+    console.log(`::error::${what}: no terminó${result.failed ? ': ' + result.failed : ''}`);
+    return false;
+  }
+  if (result.errors.length > 0) {
+    console.log(`::error::${what}: hubo ${result.errors.length} errores. El primero: ${result.errors[0]}`);
+    return false;
+  }
+  console.log(`${what}: bien.`);
+  return true;
+}
+
+const start = await run(url, { doneText: '[Juego] Juego iniciado', timeoutMs: 180000, shotFile: 'smoke-test.png' });
+let ok = check(start, 'Arranque del juego');
+
+if (ok) {
+  const sep = url.includes('?') ? '&' : '?';
+  const race = await run(url + sep + 'prueba=carrera', {
+    doneText: '[Juego] Prueba de carrera OK',
+    timeoutMs: 420000,
+    shotFile: 'smoke-test-carrera.png',
+    shotWhen: '[Juego] Prueba: corriendo',
+  });
+  ok = check(race, 'Prueba del garage y la carrera');
+}
+
 await browser.close();
-
-if (!started) {
-  console.log(`::error::El juego no arrancó en el navegador de prueba${failed ? ': ' + failed : ''}`);
-  process.exit(1);
-}
-if (errors.length > 0) {
-  console.log(`::error::El juego arrancó pero tuvo ${errors.length} errores. El primero: ${errors[0]}`);
-  process.exit(1);
-}
-console.log('El juego arrancó bien en el navegador de prueba.');
+process.exit(ok ? 0 : 1);

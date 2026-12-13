@@ -79,7 +79,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: captura-prueba
-          path: smoke-test.png
+          path: smoke-test*.png
           if-no-files-found: ignore
 
       - name: Preparar para publicar
