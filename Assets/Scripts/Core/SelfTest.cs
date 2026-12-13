@@ -11,6 +11,52 @@ namespace JuegoApp
     /// </summary>
     public static class SelfTest
     {
+        /// <summary>
+        /// "?prueba=ciudad": arma una ciudad de muestra con todos los edificios (sin cobrar ni guardar)
+        /// para sacar fotos de cómo se ve. GitHub las sube a la rama "capturas".
+        /// </summary>
+        public static IEnumerator BuildDemoCity(GameManager gm)
+        {
+            yield return new WaitForSeconds(0.5f);
+            Debug.Log("[Juego] Prueba: armando ciudad de muestra");
+            var plan = new (string id, int x, int y)[]
+            {
+                ("casa", 4, 4), ("casa", 5, 4), ("casa", 6, 4), ("casa", 7, 4), ("kiosco", 8, 4),
+                ("supermercado", 9, 4), ("restaurante", 11, 4), ("casa", 13, 4), ("casa", 14, 4),
+                ("departamentos", 4, 7), ("departamentos", 5, 7), ("banco_central", 6, 7), ("garage", 8, 7),
+                ("taller", 10, 7), ("fabrica", 11, 7), ("departamentos", 13, 7), ("departamentos", 14, 7),
+                ("armeria", 4, 10), ("casa", 6, 10), ("casa", 7, 10), ("departamentos", 8, 10), ("departamentos", 9, 10),
+                ("kiosco", 10, 10), ("casa", 11, 10), ("casa", 12, 10), ("casa", 13, 10), ("casa", 14, 10),
+                ("casa", 6, 11), ("taller", 7, 11),
+            };
+            int i = 0;
+            foreach (var p in plan)
+            {
+                var def = BuildingCatalog.Get(p.id);
+                if (def == null) { Debug.LogError("[Prueba] Falta el edificio " + p.id); continue; }
+                if (!gm.City.Grid.IsAreaFree(p.x, p.y, def.Size)) continue;
+                var b = gm.City.Spawn(def, p.x, p.y, 1 + (i++ % 3), 0);
+                // Algunas con pintura y adorno, para ver las skins
+                if (i % 5 == 0) { b.SkinId = "pint_menta"; b.RefreshLook(); }
+                if (i % 7 == 0) { b.DecorId = "deco_bandera"; b.RefreshLook(); }
+            }
+            gm.City.Tick(10000); // que aparezcan las monedas para cobrar
+            yield return new WaitForSeconds(2f);
+            Debug.Log("[Juego] Ciudad de muestra lista");
+            yield return new WaitForSeconds(1.5f);
+
+            var cam = Camera.main != null ? Camera.main.GetComponent<CityCamera>() : null;
+            if (cam != null) cam.Zoom(14f);
+            yield return new WaitForSeconds(1.5f);
+            Debug.Log("[Juego] Ciudad de muestra de cerca");
+            yield return new WaitForSeconds(1.5f);
+            if (cam != null) cam.Zoom(-40f);
+            yield return new WaitForSeconds(1.5f);
+            Debug.Log("[Juego] Ciudad de muestra de lejos");
+            yield return new WaitForSeconds(1.5f);
+            Debug.Log("[Juego] Prueba de ciudad OK");
+        }
+
         public static IEnumerator RunRaceTest(GameManager gm)
         {
             yield return new WaitForSeconds(1f);

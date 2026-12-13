@@ -13,7 +13,6 @@ namespace JuegoApp
         public float CellSize { get; private set; }
 
         Building[,] cells;
-        Material groundMat;
         GameObject outerGround;
         Transform trees;
         // Colores del lugar donde estás (Etapa 6). Por defecto, la llanura verde de siempre.
@@ -73,83 +72,241 @@ namespace JuegoApp
             return new Vector2Int(Mathf.FloorToInt(local.x / CellSize), Mathf.FloorToInt(local.z / CellSize));
         }
 
+        // ================= Cómo se ve: suelo, calles y alrededores =================
+
+        Transform ground;            // terreno, cuadrícula, calles y veredas
+        Color sky = new Color(0.55f, 0.72f, 0.9f);
+
+        // Medidas (en unidades del mundo) de lo que rodea a la zona construible
+        const float InnerWalk = 1.4f;  // vereda pegada a la zona construible
+        const float RoadWidth = 4f;    // avenida que rodea la ciudad
+        const float OuterWalk = 1.4f;  // vereda de enfrente
+
         void CreateGround()
         {
-            // Terreno con cuadrícula (textura generada por código, sin archivos de imagen)
-            var tex = new Texture2D(Width, Height, TextureFormat.RGBA32, false)
+            if (ground != null) { ground.gameObject.SetActive(false); Destroy(ground.gameObject); }
+            var kit = new MeshKit();
+            float hw = Width * CellSize * 0.5f, hh = Height * CellSize * 0.5f;
+
+            // Zona construible: pasto con una cuadrícula suave para ubicar los edificios
+            var grass = Look.Mat(Look.Grass, Tint(groundA), 0.02f);
+            kit.Quad(grass, new Vector3(-hw, 0, -hh), new Vector3(hw, 0, -hh), new Vector3(hw, 0, hh), new Vector3(-hw, 0, hh), 6f);
+            var line = Look.Plain(Color.Lerp(groundB, Color.black, 0.25f), 0.02f);
+            const float lw = 0.035f, ly = 0.004f;
+            for (int i = 0; i <= Width; i++)
             {
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp,
-            };
-            PaintGround(tex);
+                float x = -hw + i * CellSize;
+                kit.Quad(line, new Vector3(x - lw, ly, -hh), new Vector3(x + lw, ly, -hh), new Vector3(x + lw, ly, hh), new Vector3(x - lw, ly, hh), 1f);
+            }
+            for (int j = 0; j <= Height; j++)
+            {
+                float z = -hh + j * CellSize;
+                kit.Quad(line, new Vector3(-hw, ly, z - lw), new Vector3(hw, ly, z - lw), new Vector3(hw, ly, z + lw), new Vector3(-hw, ly, z + lw), 1f);
+            }
 
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Terreno";
-            Destroy(ground.GetComponent<Collider>());
-            ground.transform.SetParent(transform, false);
-            // El Plane de Unity mide 10x10 unidades
-            ground.transform.localScale = new Vector3(Width * CellSize / 10f, 1, Height * CellSize / 10f);
-            groundMat = ground.GetComponent<Renderer>().material;
-            groundMat.mainTexture = tex;
-            groundMat.color = Color.white;
+            // Avenida alrededor con veredas, cordón, líneas y sendas peatonales
+            var walk = Look.SidewalkMat;
+            var curb = Look.Mat(Look.Concrete, new Color(0.85f, 0.84f, 0.8f), 0.05f);
+            var asphalt = Look.Mat(Look.Asphalt, new Color(0.78f, 0.78f, 0.8f), 0.12f);
+            var paint = Look.Plain(new Color(0.95f, 0.93f, 0.85f), 0.2f);
+            var yellow = Look.Plain(new Color(0.95f, 0.78f, 0.2f), 0.2f);
+            float r0 = hw, r1 = r0 + InnerWalk, r2 = r1 + RoadWidth, r3 = r2 + OuterWalk;
+            Ring(kit, walk, r0, r1, 0.1f, 1.2f);
+            Ring(kit, curb, r1 - 0.12f, r1, 0.12f, 1f);
+            Ring(kit, asphalt, r1, r2, 0.0f, 5f);
+            Ring(kit, curb, r2, r2 + 0.12f, 0.12f, 1f, RoadWidth * 0.5f);
+            Ring(kit, walk, r2, r3, 0.1f, 1.2f, RoadWidth * 0.5f);
+            float mid = (r1 + r2) * 0.5f;
+            for (int side = 0; side < 4; side++)
+            {
+                var rot = Quaternion.Euler(0, side * 90, 0);
+                for (float t = -mid + 1f; t < mid - 1f; t += 2.4f)
+                {
+                    if (Mathf.Abs(t) < RoadWidth) continue; // cruce con la calle que sale
+                    var p = rot * new Vector3(t, 0.012f, -mid);
+                    kit.Box(yellow, p, new Vector3(1.2f, 0.004f, 0.12f), 1f, side * 90);
+                }
+                // calle que sale hacia afuera, con su senda peatonal
+                for (float d = r2 + 0.01f; d < 90f; d += 6f)
+                {
+                    var a = rot * new Vector3(-RoadWidth * 0.5f, 0, -d); var b = rot * new Vector3(RoadWidth * 0.5f, 0, -d);
+                    var c = rot * new Vector3(RoadWidth * 0.5f, 0, -d - 6f); var e = rot * new Vector3(-RoadWidth * 0.5f, 0, -d - 6f);
+                    kit.Quad(asphalt, e, c, b, a, 5f);
+                    kit.Box(yellow, rot * new Vector3(0, 0.012f, -d - 3f), new Vector3(0.12f, 0.004f, 1.2f), 1f, side * 90);
+                }
+                for (int k = -3; k <= 3; k++)
+                    kit.Box(paint, rot * new Vector3(k * 0.55f, 0.012f, -(r3 + 1.2f)), new Vector3(0.3f, 0.004f, 1.4f), 1f, side * 90);
+            }
 
-            // Pasto alrededor de la zona construible
-            var outer = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            outer.name = "Alrededores";
-            Destroy(outer.GetComponent<Collider>());
-            outer.transform.SetParent(transform, false);
-            outer.transform.localPosition = new Vector3(0, -0.02f, 0);
-            outer.transform.localScale = new Vector3(Width * CellSize / 10f * 3f, 1, Height * CellSize / 10f * 3f);
-            BuildingVisuals.SetColor(outer, outerColor);
-            outerGround = outer;
+            // Pasto de afuera (grande, hasta el horizonte)
+            var outer = Look.Mat(Look.Grass, Tint(outerColor), 0.02f);
+            float far = 220f;
+            kit.Quad(outer, new Vector3(-far, -0.03f, -far), new Vector3(far, -0.03f, -far), new Vector3(far, -0.03f, far), new Vector3(-far, -0.03f, far), 8f);
+
+            ground = kit.Build(transform, "Suelo", castShadows: false);
+            outerGround = ground.gameObject;
         }
 
-        void PaintGround(Texture2D tex)
+        /// <summary>Anillo cuadrado entre dos distancias al centro (inner, outer), a una altura h.
+        /// gap = mitad del hueco que se deja en el medio de cada lado (para las calles que salen).</summary>
+        static void Ring(MeshKit kit, Material m, float inner, float outer, float h, float tile, float gap = 0f)
         {
-            for (int x = 0; x < Width; x++)
-                for (int y = 0; y < Height; y++)
-                    tex.SetPixel(x, y, (x + y) % 2 == 0 ? groundA : groundB);
-            tex.Apply();
+            for (int side = 0; side < 4; side++)
+            {
+                var rot = Quaternion.Euler(0, side * 90, 0);
+                // cada lado va de -outer a +inner para que las esquinas no se pisen
+                if (gap > 0f)
+                {
+                    Strip(kit, m, rot, -outer, -gap, inner, outer, h, tile);
+                    Strip(kit, m, rot, gap, inner, inner, outer, h, tile);
+                }
+                else Strip(kit, m, rot, -outer, inner, inner, outer, h, tile);
+            }
+        }
+
+        static void Strip(MeshKit kit, Material m, Quaternion rot, float x0, float x1, float inner, float outer, float h, float tile)
+        {
+            kit.Quad(m, rot * new Vector3(x0, h, -outer), rot * new Vector3(x1, h, -outer), rot * new Vector3(x1, h, -inner), rot * new Vector3(x0, h, -inner), tile);
+            if (h <= 0.001f) return;
+            // cara de afuera (mira a la calle) y cara de adentro
+            kit.Quad(m, rot * new Vector3(x0, 0, -outer), rot * new Vector3(x1, 0, -outer), rot * new Vector3(x1, h, -outer), rot * new Vector3(x0, h, -outer), tile);
+            kit.Quad(m, rot * new Vector3(x1, 0, -inner), rot * new Vector3(x0, 0, -inner), rot * new Vector3(x0, h, -inner), rot * new Vector3(x1, h, -inner), tile);
+        }
+
+        /// <summary>Lleva un color del lugar a un tono para multiplicar la foto del pasto (mantiene el matiz).</summary>
+        static Color Tint(Color c)
+        {
+            float m = Mathf.Max(0.01f, Mathf.Max(c.r, Mathf.Max(c.g, c.b)));
+            var t = new Color(c.r / m, c.g / m, c.b / m) * 0.95f;
+            return Color.Lerp(t, Color.white, 0.25f);
         }
 
         /// <summary>
         /// Etapa 6: pinta el terreno, los árboles y el cielo con los colores de la provincia o país.
-        /// (Boceto: solo cambian los colores; más adelante cada lugar tiene su propio paisaje.)
+        /// (Más adelante cada lugar tiene su propio paisaje y sus fachadas.)
         /// </summary>
         public void ApplyTheme(RegionDefinition r)
         {
             if (r == null) return;
-            groundA = r.GroundA; groundB = r.GroundB; outerColor = r.Outer; leaves = r.Leaves; trunk = r.Trunk;
-            if (groundMat != null && groundMat.mainTexture is Texture2D tex) PaintGround(tex);
-            if (outerGround != null) BuildingVisuals.SetColor(outerGround, outerColor);
+            groundA = r.GroundA; groundB = r.GroundB; outerColor = r.Outer; leaves = r.Leaves; trunk = r.Trunk; sky = r.Sky;
+            CreateGround();
             if (trees != null) { trees.gameObject.SetActive(false); Destroy(trees.gameObject); }
             int seed = 1234;
             if (r.Id != WorldCatalog.HomeRegionId) foreach (char ch in r.Id) seed = seed * 31 + ch; // fijo para cada lugar
             CreateScenery(seed & 0x7FFFFFFF);
-            var cam = Camera.main;
-            if (cam != null) cam.backgroundColor = r.Sky;
+            SkyLook.Apply(Camera.main, sky);
         }
 
         void CreateScenery(int seed = 1234)
         {
-            // Árboles decorativos alrededor del terreno (siempre iguales gracias a la semilla)
-            var parent = new GameObject("Arboles").transform;
-            parent.SetParent(transform, false);
-            trees = parent;
+            // Alrededores: barrio de casas y edificios, faroles, autos y árboles (siempre iguales gracias a la semilla)
             var rnd = new System.Random(seed);
-            float halfW = Width * CellSize * 0.5f, halfH = Height * CellSize * 0.5f;
-            for (int i = 0; i < 70; i++)
+            var kit = new MeshKit();
+            float hw = Width * CellSize * 0.5f;
+            float r1 = hw + InnerWalk, r2 = r1 + RoadWidth, r3 = r2 + OuterWalk;
+
+            // Faroles en la vereda de adentro
+            for (int side = 0; side < 4; side++)
             {
-                float px = (float)(rnd.NextDouble() * 2 - 1) * halfW * 1.6f;
-                float pz = (float)(rnd.NextDouble() * 2 - 1) * halfH * 1.6f;
-                if (Mathf.Abs(px) < halfW + 1f && Mathf.Abs(pz) < halfH + 1f) continue; // no tapar la grilla
-                var tree = new GameObject("Arbol").transform;
-                tree.SetParent(parent, false);
-                tree.localPosition = new Vector3(px, 0, pz);
-                float s = 0.8f + (float)rnd.NextDouble() * 0.7f;
-                tree.localScale = Vector3.one * s * CellSize;
-                BuildingVisuals.Part(PrimitiveType.Cylinder, tree, new Vector3(0, 0.25f, 0), new Vector3(0.12f, 0.25f, 0.12f), trunk);
-                BuildingVisuals.Part(PrimitiveType.Sphere, tree, new Vector3(0, 0.7f, 0), new Vector3(0.55f, 0.6f, 0.55f), leaves);
+                var rot = Quaternion.Euler(0, side * 90, 0);
+                for (float t = -hw + 2.5f; t < hw; t += 6f)
+                    StreetLamp(kit, rot * new Vector3(t, 0.1f, -(r1 - 0.35f)), side * 90);
+            }
+
+            // Autos en la avenida
+            var carColors = new[] { new Color(0.75f, 0.08f, 0.08f), new Color(0.92f, 0.92f, 0.9f), new Color(0.1f, 0.1f, 0.12f),
+                new Color(0.55f, 0.58f, 0.62f), new Color(0.12f, 0.25f, 0.5f), new Color(0.85f, 0.65f, 0.1f) };
+            for (int i = 0; i < 14; i++)
+            {
+                int side = rnd.Next(4);
+                var rot = Quaternion.Euler(0, side * 90, 0);
+                float t = ((float)rnd.NextDouble() * 2 - 1) * (hw - 2f);
+                bool lane = rnd.Next(2) == 0;
+                float off = (r1 + r2) * 0.5f + (lane ? -1f : 1f);
+                Car(kit, rot * new Vector3(t, 0, -off), side * 90 + (lane ? 90 : -90), carColors[rnd.Next(carColors.Length)], rnd.Next());
+            }
+
+            // Barrio de alrededor: una fila de edificios del otro lado de la avenida, mirando a la ciudad
+            var fillers = new[] { "casa", "casa", "departamentos", "kiosco", "casa", "departamentos", "supermercado", "taller" };
+            var wallColors = new[] { new Color(0.93f, 0.87f, 0.75f), new Color(0.85f, 0.78f, 0.7f), new Color(0.95f, 0.93f, 0.88f),
+                new Color(0.8f, 0.6f, 0.5f), new Color(0.75f, 0.8f, 0.82f), new Color(0.9f, 0.8f, 0.55f) };
+            for (int side = 0; side < 4; side++)
+            {
+                var rot = Quaternion.Euler(0, side * 90, 0);
+                float yaw = side * 90 + 180; // el frente mira hacia el centro
+                float t = -r3;
+                while (t < r3 - 2f)
+                {
+                    var def = BuildingCatalog.Get(fillers[rnd.Next(fillers.Length)]);
+                    if (def == null) break;
+                    float fs = def.Size * CellSize;
+                    float center = t + fs * 0.5f;
+                    if (Mathf.Abs(center) < RoadWidth * 0.5f + fs * 0.5f + 0.4f) { t = RoadWidth * 0.5f + 1.4f; continue; } // calle que sale
+                    var pos = rot * new Vector3(center, 0, -(r3 + 0.3f + fs * 0.5f));
+                    BuildingVisuals.AddFiller(kit, def, pos, yaw, wallColors[rnd.Next(wallColors.Length)], rnd.Next());
+                    t += fs + 0.3f;
+                }
+            }
+
+            // Árboles: en las veredas y en el campo de más afuera
+            var leafMats = new[] { Look.Plain(leaves, 0.05f), Look.Plain(Color.Lerp(leaves, Color.black, 0.18f), 0.05f), Look.Plain(Color.Lerp(leaves, new Color(0.6f, 0.7f, 0.25f), 0.25f), 0.05f) };
+            var trunkMat = Look.Plain(trunk, 0.1f);
+            for (int side = 0; side < 4; side++)
+            {
+                var rot = Quaternion.Euler(0, side * 90, 0);
+                for (float t = -hw + 5.5f; t < hw - 1f; t += 6f)
+                    if (Mathf.Abs(t) > RoadWidth) Tree(kit, rot * new Vector3(t, 0.1f, -(r2 + OuterWalk * 0.5f)), 0.8f, leafMats, trunkMat, rnd);
+            }
+            float limit = r3 + 9f;
+            for (int i = 0; i < 160; i++)
+            {
+                float px = ((float)rnd.NextDouble() * 2 - 1) * 75f;
+                float pz = ((float)rnd.NextDouble() * 2 - 1) * 75f;
+                if (Mathf.Abs(px) < limit && Mathf.Abs(pz) < limit) continue;      // no tapar la ciudad ni el barrio
+                if (Mathf.Abs(px) < RoadWidth || Mathf.Abs(pz) < RoadWidth) continue; // ni las calles que salen
+                Tree(kit, new Vector3(px, 0, pz), 0.9f + (float)rnd.NextDouble() * 0.8f, leafMats, trunkMat, rnd);
+            }
+
+            trees = kit.Build(transform, "Alrededores");
+        }
+
+        static void Tree(MeshKit kit, Vector3 p, float s, Material[] leafMats, Material trunk, System.Random rnd)
+        {
+            float h = 1.1f * s;
+            kit.Cylinder(trunk, p, 0.09f * s, h, 7, 1f, 0.06f * s);
+            int n = 3 + rnd.Next(3);
+            for (int i = 0; i < n; i++)
+            {
+                var off = new Vector3(((float)rnd.NextDouble() - 0.5f) * 0.8f * s, h + ((float)rnd.NextDouble()) * 0.7f * s, ((float)rnd.NextDouble() - 0.5f) * 0.8f * s);
+                float r = (0.45f + (float)rnd.NextDouble() * 0.3f) * s;
+                kit.Blob(leafMats[rnd.Next(leafMats.Length)], p + off, new Vector3(r, r * 0.85f, r), rnd.Next(), 0.16f, 6, 9);
+            }
+        }
+
+        static void StreetLamp(MeshKit kit, Vector3 p, float yaw)
+        {
+            var metal = Look.DarkMetal;
+            kit.Cylinder(metal, p, 0.05f, 2.4f, 8, 1f, 0.035f);
+            var dir = Quaternion.Euler(0, yaw, 0) * Vector3.back;
+            kit.Box(metal, p + Vector3.up * 2.35f + dir * 0.35f, new Vector3(0.05f, 0.05f, 0.7f), 1f, yaw);
+            kit.Box(Look.Plain(new Color(1f, 0.96f, 0.85f), 0.7f), p + Vector3.up * 2.26f + dir * 0.68f, new Vector3(0.16f, 0.08f, 0.3f), 1f, yaw);
+        }
+
+        static void Car(MeshKit kit, Vector3 p, float yaw, Color color, int seed)
+        {
+            var paint = Look.Plain(color, 0.8f, 0.35f);
+            var glass = Look.GlassDark;
+            var tire = Look.Plain(new Color(0.07f, 0.07f, 0.07f), 0.2f);
+            var r = Quaternion.Euler(0, yaw, 0);
+            bool tall = (seed & 3) == 0; // algunas camionetas
+            float len = tall ? 1.9f : 1.75f, wid = 0.78f;
+            kit.Box(paint, p + Vector3.up * 0.14f, new Vector3(wid, 0.34f, len), 1f, yaw);
+            kit.Box(glass, p + Vector3.up * 0.48f + r * new Vector3(0, 0, tall ? 0.15f : 0.05f), new Vector3(wid * 0.92f, tall ? 0.34f : 0.26f, len * (tall ? 0.62f : 0.5f)), 1f, yaw);
+            kit.Box(paint, p + Vector3.up * (tall ? 0.82f : 0.74f) + r * new Vector3(0, 0, tall ? 0.15f : 0.05f), new Vector3(wid * 0.9f, 0.03f, len * (tall ? 0.6f : 0.46f)), 1f, yaw);
+            for (int i = 0; i < 4; i++)
+            {
+                var w = p + r * new Vector3((i % 2 - 0.5f) * (wid + 0.02f), 0.16f, (i / 2 - 0.5f) * len * 0.62f);
+                kit.Box(tire, w - Vector3.up * 0.16f, new Vector3(0.12f, 0.32f, 0.32f), 1f, yaw);
             }
         }
     }
