@@ -115,6 +115,11 @@ namespace JuegoApp
                 TestMode = true;
                 StartCoroutine(SelfTest.RunRaceTest(this));
             }
+            else if (url.Contains("prueba=ciudad"))
+            {
+                TestMode = true;
+                StartCoroutine(SelfTest.BuildDemoCity(this));
+            }
         }
 
         void SetupLight()
@@ -125,11 +130,7 @@ namespace JuegoApp
                 light = new GameObject("Sol").AddComponent<Light>();
                 light.type = LightType.Directional;
             }
-            light.transform.rotation = Quaternion.Euler(50, -30, 0);
-            light.intensity = 1.1f;
-            light.shadows = LightShadows.Soft;
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.65f);
+            SkyLook.SetupLighting(light); // sol, sombras, luz ambiente y reflejos del estilo realista
         }
 
         void Update()

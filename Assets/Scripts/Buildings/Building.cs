@@ -44,8 +44,9 @@ namespace JuegoApp
 
             // Colisionador para poder tocar el edificio
             var box = gameObject.AddComponent<BoxCollider>();
-            box.size = new Vector3(footprint * 0.95f, footprint * 1.2f, footprint * 0.95f);
-            box.center = new Vector3(0, footprint * 0.6f, 0);
+            float tall = Mathf.Max(0.6f, BuildingVisuals.RoofHeight(def)) * footprint;
+            box.size = new Vector3(footprint * 0.95f, tall, footprint * 0.95f);
+            box.center = new Vector3(0, tall * 0.5f, 0);
 
             body = BuildingVisuals.Create(def, transform);
             ApplyLevelVisual();
@@ -164,7 +165,7 @@ namespace JuegoApp
             if (!show) return;
 
             bobTime += Time.deltaTime;
-            float top = Definition.Size * cellSize * (1.3f + 0.08f * (Level - 1)) + 0.3f;
+            float top = Definition.Size * cellSize * BuildingVisuals.RoofHeight(Definition) * (1f + 0.08f * (Level - 1)) + 0.7f;
             coinIcon.transform.localPosition = new Vector3(0, top + Mathf.Sin(bobTime * 3f) * 0.15f, 0);
             coinIcon.transform.localRotation = Quaternion.Euler(0, bobTime * 120f, 0) * Quaternion.Euler(90, 0, 0);
             BuildingVisuals.SetColor(coinIcon, IsFull ? new Color(1f, 0.55f, 0.1f) : new Color(1f, 0.82f, 0.1f));

@@ -13,11 +13,45 @@ namespace JuegoApp
     {
         static Font font;
 
-        public static readonly Color PanelColor = new Color(0.1f, 0.12f, 0.18f, 0.88f);
-        public static readonly Color ButtonColor = new Color(0.22f, 0.55f, 0.95f, 1f);
-        public static readonly Color GreenColor = new Color(0.25f, 0.7f, 0.35f, 1f);
-        public static readonly Color DisabledColor = new Color(0.4f, 0.4f, 0.45f, 1f);
-        public static readonly Color RedColor = new Color(0.85f, 0.3f, 0.3f, 1f);
+        // Estilo "simulador": paneles oscuros semitransparentes con esquinas redondeadas
+        public static readonly Color PanelColor = new Color(0.07f, 0.09f, 0.12f, 0.86f);
+        public static readonly Color ButtonColor = new Color(0.18f, 0.49f, 0.96f, 1f);
+        public static readonly Color GreenColor = new Color(0.17f, 0.62f, 0.36f, 1f);
+        public static readonly Color DisabledColor = new Color(0.36f, 0.38f, 0.42f, 1f);
+        public static readonly Color RedColor = new Color(0.82f, 0.26f, 0.24f, 1f);
+
+        static Sprite rounded;
+
+        /// <summary>Rectángulo con esquinas redondeadas (hecho por código) para paneles y botones.</summary>
+        public static Sprite Rounded
+        {
+            get
+            {
+                if (rounded != null) return rounded;
+                const int size = 64, radius = 14;
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                {
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear,
+                };
+                var px = new Color32[size * size];
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        float cx = Mathf.Clamp(x + 0.5f, radius, size - radius);
+                        float cy = Mathf.Clamp(y + 0.5f, radius, size - radius);
+                        float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
+                        byte a = (byte)(Mathf.Clamp01(radius - d + 0.5f) * 255);
+                        px[y * size + x] = new Color32(255, 255, 255, a);
+                    }
+                tex.SetPixels32(px);
+                tex.Apply();
+                rounded = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
+                    SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+                rounded.name = "Redondeado";
+                return rounded;
+            }
+        }
         public static readonly Color Gold = new Color(1f, 0.84f, 0.2f, 1f);
 
         public static Font Font
@@ -90,6 +124,8 @@ namespace JuegoApp
         {
             var rt = Rect(name, parent);
             var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = Rounded;
+            img.type = Image.Type.Sliced;
             img.color = color;
             return img;
         }
@@ -119,8 +155,16 @@ namespace JuegoApp
             colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.7f);
             btn.colors = colors;
             if (onClick != null) btn.onClick.AddListener(onClick);
+            // Sombra abajo para que el botón se vea "apretable"
+            var shadow = img.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0, 0, 0, 0.35f);
+            shadow.effectDistance = new Vector2(0, -3);
             var t = Label("Texto", img.transform, label, fontSize, Color.white, TextAnchor.MiddleCenter);
+            t.fontStyle = FontStyle.Bold;
             t.rectTransform.Stretch(4);
+            var ts = t.gameObject.AddComponent<Shadow>();
+            ts.effectColor = new Color(0, 0, 0, 0.3f);
+            ts.effectDistance = new Vector2(0, -1);
             return btn;
         }
 
