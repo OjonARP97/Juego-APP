@@ -57,6 +57,7 @@ namespace JuegoApp
             BuildInfoPanel(root);
             BuildPlaceBar(root);
             BuildToast(root);
+            BuildTestButton(root);
 
             city.Wallet.Changed += (_, __, ___) => RefreshTop();
             city.Progress.Changed += () => { RefreshTop(); RefreshBuildCards(); };
@@ -181,13 +182,13 @@ namespace JuegoApp
         void BuildInfoPanel(Transform root)
         {
             var panel = UIFactory.Panel("PanelEdificio", root, UIFactory.PanelColor);
-            panel.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(600, 250));
+            panel.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(600, 300));
 
             infoTitle = UIFactory.Label("Titulo", panel.transform, "", 28, UIFactory.Gold);
             infoTitle.rectTransform.Place(new Vector2(0, 1), new Vector2(20, -10), new Vector2(500, 38));
 
             infoBody = UIFactory.Label("Datos", panel.transform, "", 20, Color.white, TextAnchor.UpperLeft);
-            infoBody.rectTransform.Place(new Vector2(0, 1), new Vector2(20, -52), new Vector2(560, 110));
+            infoBody.rectTransform.Place(new Vector2(0, 1), new Vector2(20, -52), new Vector2(560, 160));
 
             var close = UIFactory.Button("Cerrar", panel.transform, "X", UIFactory.RedColor, () => controller.Select(null), 24);
             ((RectTransform)close.transform).Place(new Vector2(1, 1), new Vector2(-10, -10), new Vector2(44, 40));
@@ -225,6 +226,21 @@ namespace JuegoApp
             outline.effectColor = new Color(0, 0, 0, 0.8f);
             outline.effectDistance = new Vector2(2, -2);
             toastText.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Botón de prueba para avanzar rápido (monedas y nivel). Es solo para probar mientras
+        /// desarrollamos: se saca antes de lanzar el juego.
+        /// </summary>
+        void BuildTestButton(Transform root)
+        {
+            var btn = UIFactory.Button("Trucos", root, "Prueba: +5000 y +1 nivel", new Color(0.5f, 0.2f, 0.6f, 0.9f), () =>
+            {
+                var gm = GameManager.Instance;
+                gm.DebugAddCoins(5000);
+                gm.DebugAddXp(PlayerProgress.XpToNextLevel(gm.Progress.Level) - gm.Progress.Xp);
+            }, 16);
+            ((RectTransform)btn.transform).Place(new Vector2(1, 1), new Vector2(-12, -84), new Vector2(170, 52));
         }
 
         // ================= Comportamiento =================
@@ -289,7 +305,7 @@ namespace JuegoApp
             var b = controller.Selected;
             if (b == null) return;
             if (b.Interior != null) b.Interior.Open(b);
-            else GameEvents.RaiseToast("Los interiores llegan en la Etapa 2 (restaurante) y 3 (garage)");
+            else GameEvents.RaiseToast("Este edificio no tiene interior. El garage llega en la Etapa 3");
         }
 
         void OnLevelUp(int level)
@@ -360,6 +376,7 @@ namespace JuegoApp
                     body += $"Al mejorar: +{UIUtil.Money(next)} cada {UIUtil.Duration(d.CycleSeconds)}";
                 }
             }
+            if (b.Interior != null) body += "\n" + b.Interior.Summary;
             infoBody.supportRichText = true;
             infoBody.text = body;
 
@@ -379,6 +396,7 @@ namespace JuegoApp
             collectBtn.interactable = b.CollectableAmount > 0;
             UIFactory.SetButtonText(collectBtn, $"Recolectar\n{UIUtil.Money(b.CollectableAmount)}");
             UIFactory.SetButtonText(interiorBtn, b.Interior != null ? b.Interior.EnterButtonText : "Entrar\n(próximamente)");
+            UIFactory.SetButtonColor(interiorBtn, b.Interior != null ? new Color(0.9f, 0.55f, 0.15f) : UIFactory.DisabledColor);
         }
 
         void Update()

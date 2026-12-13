@@ -53,14 +53,14 @@ namespace JuegoApp
                 BuildCost = 2000, IncomePerCycle = 250, CycleSeconds = 120, BuildXp = 150,
             },
 
-            // ---------- Próximas etapas (visibles pero bloqueadas) ----------
+            // ---------- Locales con interior (Etapa 2) ----------
             new BuildingDefinition {
                 Id = "restaurante", DisplayName = "Restaurante", Description = "Mejoralo por dentro para ganar más.",
                 Category = BuildingCategory.Restaurant, Shape = PlaceholderShape.Shop,
                 Color = new Color(0.95f, 0.7f, 0.3f), Size = 2, UnlockLevel = 6, MaxCount = 3,
                 BuildCost = 3000, IncomePerCycle = 300, CycleSeconds = 90, BuildXp = 200,
-                ComingSoon = true, ComingSoonText = "Etapa 2",
             },
+            // ---------- Próximas etapas (visibles pero bloqueadas) ----------
             new BuildingDefinition {
                 Id = "garage", DisplayName = "Garage", Description = "Armá autos para correr. Después, micro y avión.",
                 Category = BuildingCategory.Garage, Shape = PlaceholderShape.Factory,

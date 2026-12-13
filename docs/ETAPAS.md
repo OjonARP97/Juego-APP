@@ -2,8 +2,8 @@
 
 Todo se va desbloqueando con el nivel del jugador, no aparece todo de una.
 
-1. **Ciudad base** ✅ (esta etapa): terreno, construir y mejorar casas, locales y fábricas, monedas, ingresos, niveles y guardado.
-2. **Interior de locales**: restaurante con mejoras internas (cocina, mesas, mozos, decoración) que multiplican su ingreso.
+1. **Ciudad base** ✅: terreno, construir y mejorar casas, locales y fábricas, monedas, ingresos, niveles y guardado.
+2. **Interior de locales** ✅ (boceto): restaurante con mejoras internas (cocina, chef, mesas, mozos, decoración, menú) que multiplican su ingreso, y hornallas para cocinar y servir platos.
 3. **Garage y carreras**: armar y mejorar autos por dentro del garage. Carreras **offline contra bots** en varios circuitos y **contrarreloj** con amigos (se comparan tiempos).
 4. **Banco central, ejército y armería**: cada jugador tiene un banco central que defiende con su ejército entrenado. La armería prepara el ejército para atacar.
 5. **Misiones, cofres y skins**: misiones que dan cofres. Los cofres traen **solo cosas cosméticas** (skins de autos, edificios y decoración), nunca ventajas de rendimiento. Se pueden comprar con dinero real y **siempre se muestran las probabilidades** de cada premio antes de abrir.

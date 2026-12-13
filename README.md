@@ -1,8 +1,8 @@
-# Juego APP — Ciudad (Etapa 1)
+# Juego APP — Ciudad (Etapas 1 y 2)
 
 Juego de construir una ciudad en 3D, para PC y celular, hecho con **Unity**.
 
-En esta primera etapa podés:
+En la **Etapa 1** (ciudad) podés:
 
 - Construir **casas**, **locales** y **fábricas** en un terreno con cuadrícula.
 - Ganar **monedas** con el tiempo (cada edificio junta monedas hasta llenarse).
@@ -11,7 +11,17 @@ En esta primera etapa podés:
 - Subir de **nivel de jugador** con experiencia (XP) y así desbloquear edificios nuevos.
 - La partida se **guarda sola**, y al volver te pagan lo que ganaron tus edificios mientras no jugabas (hasta 8 horas).
 
-El restaurante, el garage, el banco central y la armería ya aparecen en el menú como "Próximamente". Se activan en las próximas etapas.
+En la **Etapa 2** (restaurante, se desbloquea en nivel 6) podés:
+
+- Construir hasta 3 **restaurantes** y **entrar** a cada uno (botón naranja "Entrar").
+- **Cocinar platos** en las hornallas: empanadas, milanesa, pizza, asado y locro. Cada plato tarda un tiempo
+  y cuando está listo lo **servís** y te da monedas. Siguen cocinándose aunque cierres el juego.
+- **Mejorar el local por dentro**: Cocina (más hornallas), Chef (cocina más rápido), Mesas, Mozos y Decoración
+  (más ingreso) y Menú (platos nuevos). Con todo al máximo el restaurante gana unas 3,5 veces más que uno común.
+
+El garage, el banco central y la armería ya aparecen en el menú como "Próximamente". Se activan en las próximas etapas.
+
+Por ahora el interior es un **boceto** con botones; la parte visual se trabaja más adelante.
 
 Los edificios son formas simples (cubos y cilindros) a propósito: sirven para probar que el juego funciona. Más adelante se cambian por modelos 3D lindos.
 
@@ -93,6 +103,9 @@ Al abrir, el proyecto crea automáticamente la escena **Ciudad** (en `Assets/Sce
 
 ### Trucos para probar
 
+En el juego (también en la versión web) hay un botón violeta arriba a la derecha,
+**"Prueba: +5000 y +1 nivel"**, para llegar rápido al restaurante. Se saca antes de lanzar el juego.
+
 Con el juego en Play, en el menú de arriba del editor:
 
 - **Juego > Trucos > +1000 monedas**
@@ -101,7 +114,7 @@ Con el juego en Play, en el menú de arriba del editor:
 
 ---
 
-## Edificios de la Etapa 1
+## Edificios
 
 | Edificio | Tipo | Nivel para desbloquear | Precio | Ingreso en nivel 1 |
 | --- | --- | --- | --- | --- |
@@ -112,7 +125,10 @@ Con el juego en Play, en el menú de arriba del editor:
 | Supermercado (2x2) | Local | 4 | 900 | 90 cada 60s |
 | Fábrica (2x2) | Fábrica | 5 | 2.000 | 250 cada 2 min |
 
+| Restaurante (2x2, máx. 3) | Local con interior | 6 | 3.000 | 300 cada 90s, más los platos |
+
 Los precios y las ganancias se cambian fácil en `Assets/Scripts/Buildings/BuildingCatalog.cs`.
+Los platos y las mejoras del restaurante, en `Assets/Scripts/Restaurant/RestaurantData.cs`.
 
 ---
 

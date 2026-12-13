@@ -16,6 +16,9 @@ namespace JuegoApp
         /// <summary>Multiplicador extra de ingreso que dan las mejoras internas (1 = nada).</summary>
         float IncomeMultiplier { get; }
 
+        /// <summary>Resumen corto para el panel del edificio en la ciudad (puede tener colores).</summary>
+        string Summary { get; }
+
         /// <summary>Abre la pantalla del interior.</summary>
         void Open(Building building);
 
