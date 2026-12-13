@@ -19,3 +19,11 @@ Todo se va desbloqueando con el nivel del jugador, no aparece todo de una.
   más barata, más linda, etc.). Lo mismo para el resto de las mejoras.
   Los autos del garage ya funcionan así (cada modelo tiene velocidad, aceleración, giro y agarre distintos),
   así que se puede usar como base para las cocinas, mesas, decoración, etc.
+- **Espiar otras provincias y países (camuflaje)**: construir en otra provincia o país no es solo para ganar plata,
+  sino para **estudiar esas civilizaciones**: copiar sus mejoras, sus camuflajes y conocer las defensas de su banco.
+  - Para no ser descubierto, tus edificios tienen que **imitar la fachada** del lugar (su estilo propio).
+  - Un edificio nuevo, la **Investigación**, sirve para generar (aprender) los estilos de las otras ciudades.
+  - Si te detectan como intruso, **prenden fuego el edificio**, te **echan de esa ciudad** y no podés volver
+    por un tiempo.
+  - Falta definir: cómo se calcula que te detecten, cuánto tiempo no podés volver, qué se puede robar
+    y cómo se usa lo robado en tu ciudad.
