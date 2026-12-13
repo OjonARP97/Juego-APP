@@ -69,7 +69,9 @@ namespace JuegoApp
             // Grilla de largada: detrás de la línea, de a dos
             var myCar = garage.SelectedCar;
             int n = track.Count;
-            player = SpawnCar(garage.StatsOf(myCar), myCar.Color, n - 1, -track.Width * 0.22f, "Vos", true);
+            var myColor = GameManager.Instance != null && GameManager.Instance.Cosmetics != null
+                ? GameManager.Instance.Cosmetics.CarColor(myCar.Color) : myCar.Color; // Etapa 5: pintura de cofre
+            player = SpawnCar(garage.StatsOf(myCar), myColor, n - 1, -track.Width * 0.22f, "Vos", true);
             if (mode == RaceMode.Bots)
             {
                 var botBase = GarageCatalog.GetCar(GarageCatalog.StarterCarId).BaseStats;

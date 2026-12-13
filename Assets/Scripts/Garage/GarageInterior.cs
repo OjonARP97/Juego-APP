@@ -197,12 +197,13 @@ namespace JuegoApp
         {
             var gm = GameManager.Instance;
             state.racesRun++;
+            GameEvents.RaiseMission(MissionKeys.Race);
             string text;
             long coins;
 
             if (mode == RaceMode.Bots)
             {
-                if (place == 1) state.racesWon++;
+                if (place == 1) { state.racesWon++; GameEvents.RaiseMission(MissionKeys.WinRace); }
                 coins = RewardFor(c, place);
                 text = place == 1 ? "¡GANASTE!" : $"Saliste {place}º";
                 text += $"\nTiempo: {UIUtil.RaceTime(totalTime)}";

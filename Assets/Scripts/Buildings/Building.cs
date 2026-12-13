@@ -13,7 +13,10 @@ namespace JuegoApp
         public int GridY { get; private set; }
         public int Level { get; private set; } = 1;
         public double Stored { get; private set; }
+        /// <summary>Etapa 5: pintura (skin) puesta. Vacío = la de siempre. Solo cambia cómo se ve.</summary>
         public string SkinId { get; set; } = "";
+        /// <summary>Etapa 5: adorno puesto arriba del edificio. Vacío = ninguno.</summary>
+        public string DecorId { get; set; } = "";
 
         /// <summary>Interior opcional (restaurante, garage). Null si el edificio no tiene.</summary>
         public IBuildingInterior Interior => GetComponent<IBuildingInterior>();
@@ -120,6 +123,17 @@ namespace JuegoApp
             Changed?.Invoke(this);
         }
 
+        /// <summary>Vuelve a armar el modelo con la pintura y el adorno elegidos (Etapa 5).</summary>
+        public void RefreshLook()
+        {
+            if (body != null) Destroy(body.gameObject);
+            var paint = CosmeticsCatalog.GetSkin(SkinId);
+            body = BuildingVisuals.Create(Definition, transform, paint != null ? paint.Color : (Color?)null);
+            var decor = CosmeticsCatalog.GetSkin(DecorId);
+            if (decor != null) BuildingVisuals.AddDecor(Definition, body, decor);
+            ApplyLevelVisual();
+        }
+
         void ApplyLevelVisual()
         {
             float footprint = Definition.Size * cellSize;
@@ -156,6 +170,7 @@ namespace JuegoApp
                 level = Level,
                 stored = Stored,
                 skinId = SkinId,
+                decorId = DecorId,
                 interiorJson = Interior != null ? Interior.SaveState() : "",
             };
         }

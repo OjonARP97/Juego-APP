@@ -47,6 +47,11 @@ Assets/
       CentralBankScreen.cs      Pantalla del banco (boceto)
       BattleSim.cs              La batalla en números (sin dibujar). Sirve para mirarla y para resolverla sola
       BattleView.cs             Dibuja la batalla en 3D lejos de la ciudad, con su cámara y botones
+    Cosmetics/
+      CosmeticsData.cs          Skins, cofres con sus chances, paquetes de gemas y misiones (acá se balancea) y qué se guarda
+      CosmeticsManager.cs       Misiones (cuentan con GameEvents.RaiseMission), cofres, sorteo de premios y skins puestas
+      CosmeticsScreen.cs        Pantalla "Misiones y cofres" (boceto)
+      SkinScreen.cs             Pantalla "Estilo" de un edificio: pintura y adorno
     Core/SelfTest.cs            Prueba automática de la carrera y del ejército (la usa GitHub con "?prueba=carrera")
     UI/                         Interfaz creada por código (HUD, menús, paneles, HoldButton,
                                 InteriorScreenBase para las pantallas de "por dentro")
@@ -67,9 +72,13 @@ Assets/
   próximos bandidos y el historial. Las batallas usan `BattleSim` (lógica pura): el banco la corre "sin mirar"
   para los bandidos (también lo que pasó con el juego cerrado, hasta 2 ataques) y `BattleView` la dibuja.
   Para el online (etapa 7), el ataque a otro jugador es la misma `BattleSim` con su ejército como defensor.
-- **Etapa 5, cofres y skins:** las skins se guardan en `SaveData.ownedSkins` y en `BuildingSave.skinId`.
-  La moneda premium es `CurrencyType.Gems`. Las probabilidades de cada cofre se van a definir en datos
-  y se muestran siempre en pantalla.
+- **Etapa 5, misiones, cofres y skins (hecha, boceto):** `CosmeticsManager` (lo crea `GameManager`) guarda todo en
+  `SaveData.cosmetics` y las skins que tenés en `SaveData.ownedSkins`. Cada edificio guarda su pintura en
+  `BuildingSave.skinId` y su adorno en `BuildingSave.decorId` (`Building.RefreshLook` lo vuelve a dibujar).
+  Las misiones escuchan `GameEvents.MissionProgress`: para que algo nuevo cuente, llamá
+  `GameEvents.RaiseMission(clave, cantidad)`. Las chances de cada cofre están en `CosmeticsCatalog.Chests`
+  y se muestran siempre en pantalla. La compra de gemas con dinero real es de prueba: se conecta con
+  Unity IAP (Google Play / App Store) en `CosmeticsManager.BuyGemPackTest`.
 - **Etapa 6, mundos:** `SaveData.worldRegionId` guarda la provincia o país elegido.
 - **Etapa 7, online:** `SaveSystem` es el único lugar que lee y escribe la partida; ahí se conecta el servidor.
 

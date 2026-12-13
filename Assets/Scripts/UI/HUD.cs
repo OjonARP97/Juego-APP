@@ -20,6 +20,7 @@ namespace JuegoApp
 
         // Botones de abajo
         GameObject bottomButtons;
+        Button missionsBtn;
 
         // Menú construir
         GameObject buildMenu;
@@ -28,7 +29,7 @@ namespace JuegoApp
         // Panel de edificio
         GameObject infoPanel;
         Text infoTitle, infoBody;
-        Button upgradeBtn, collectBtn, interiorBtn;
+        Button upgradeBtn, collectBtn, interiorBtn, styleBtn;
 
         // Barra de construcción
         GameObject placeBar;
@@ -115,10 +116,12 @@ namespace JuegoApp
         void BuildBottomButtons(Transform root)
         {
             var rt = UIFactory.Rect("BotonesAbajo", root);
-            rt.Place(new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(560, 80));
-            UIFactory.Horizontal(rt.gameObject, 16, 0).childForceExpandWidth = true;
-            UIFactory.Button("Construir", rt, "Construir", UIFactory.GreenColor, OpenBuildMenu, 26);
-            UIFactory.Button("RecolectarTodo", rt, "Recolectar todo", UIFactory.ButtonColor, () => city.CollectAll(), 26);
+            rt.Place(new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(690, 80));
+            UIFactory.Horizontal(rt.gameObject, 12, 0).childForceExpandWidth = true;
+            UIFactory.Button("Construir", rt, "Construir", UIFactory.GreenColor, OpenBuildMenu, 24);
+            UIFactory.Button("RecolectarTodo", rt, "Recolectar todo", UIFactory.ButtonColor, () => city.CollectAll(), 24);
+            // Etapa 5: misiones, cofres y skins
+            missionsBtn = UIFactory.Button("Misiones", rt, "Misiones y cofres", MissionsColor, OpenMissions, 22);
             bottomButtons = rt.gameObject;
         }
 
@@ -199,6 +202,7 @@ namespace JuegoApp
             upgradeBtn = UIFactory.Button("Mejorar", row, "Mejorar", UIFactory.GreenColor, OnUpgrade, 20);
             collectBtn = UIFactory.Button("Recolectar", row, "Recolectar", UIFactory.ButtonColor, OnCollect, 20);
             interiorBtn = UIFactory.Button("Interior", row, "Entrar", UIFactory.DisabledColor, OnInterior, 20);
+            styleBtn = UIFactory.Button("Estilo", row, "Estilo", new Color(0.6f, 0.35f, 0.9f), OnStyle, 20); // Etapa 5: skins
 
             infoPanel = panel.gameObject;
         }
@@ -306,6 +310,33 @@ namespace JuegoApp
             if (b == null) return;
             if (b.Interior != null) b.Interior.Open(b);
             else GameEvents.RaiseToast("Este edificio no tiene interior");
+        }
+
+        static readonly Color MissionsColor = new Color(0.6f, 0.35f, 0.9f);
+
+        void OpenMissions()
+        {
+            var cm = GameManager.Instance.Cosmetics;
+            if (!cm.Unlocked) { ShowToast($"Misiones y cofres se desbloquean en nivel {CosmeticsCatalog.UnlockLevel}"); return; }
+            CosmeticsScreen.Show(cm);
+        }
+
+        void OnStyle()
+        {
+            var b = controller.Selected;
+            if (b == null) return;
+            var cm = GameManager.Instance.Cosmetics;
+            if (!cm.Unlocked) { ShowToast($"Las skins se desbloquean en nivel {CosmeticsCatalog.UnlockLevel}"); return; }
+            SkinScreen.Show(b, cm);
+        }
+
+        void RefreshMissionsButton()
+        {
+            var cm = GameManager.Instance != null ? GameManager.Instance.Cosmetics : null;
+            if (cm == null || missionsBtn == null) return;
+            bool reward = cm.AnyReward;
+            UIFactory.SetButtonText(missionsBtn, reward ? "Misiones\n¡premio!" : "Misiones y cofres");
+            UIFactory.SetButtonColor(missionsBtn, reward ? new Color(0.9f, 0.6f, 0.1f) : MissionsColor);
         }
 
         void OnLevelUp(int level)
@@ -416,6 +447,7 @@ namespace JuegoApp
             {
                 refreshTimer = 0.25f;
                 if (infoPanel.activeSelf) RefreshInfo();
+                if (bottomButtons.activeSelf) RefreshMissionsButton();
             }
 
             // Celular vertical u horizontal: ajustar la escala de la interfaz

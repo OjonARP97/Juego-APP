@@ -2,7 +2,8 @@
 // espera a que arranque y muestra todo lo que el juego escribió en la consola.
 // 1) Falla si el juego no llega a decir "[Juego] Juego iniciado".
 // 2) Después abre el juego con "?prueba=carrera": el juego arma un garage y corre solo una carrera,
-//    y después arma banco y armería, entrena tropas y mira una batalla (Etapa 4).
+//    y después arma banco y armería, entrena tropas y mira una batalla (Etapa 4),
+//    y cumple misiones, abre cofres y pone skins (Etapa 5).
 //    Falla si no llega a decir "[Juego] Prueba de carrera OK" o si hubo errores.
 import { chromium } from 'playwright';
 
