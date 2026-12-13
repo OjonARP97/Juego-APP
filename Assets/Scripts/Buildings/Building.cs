@@ -97,6 +97,15 @@ namespace JuegoApp
             return amount;
         }
 
+        /// <summary>Quita una parte de lo acumulado (cuando roban el banco). Devuelve cuánto se llevaron.</summary>
+        public long Steal(float share)
+        {
+            long amount = (long)Math.Floor(Stored * Mathf.Clamp01(share));
+            Stored -= amount;
+            Changed?.Invoke(this);
+            return amount;
+        }
+
         // ---------------- Mejoras ----------------
 
         public bool IsMaxLevel => Level >= Definition.MaxLevel;
