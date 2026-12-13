@@ -1,24 +1,38 @@
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 namespace JuegoApp
 {
     /// <summary>
     /// Botón que sirve mientras lo mantenés apretado (acelerar, frenar, doblar).
-    /// Funciona con mouse y con varios dedos a la vez en el celular.
+    /// Mira directamente todos los dedos que están tocando la pantalla, así se pueden
+    /// apretar varios botones a la vez en el celular (por ejemplo, acelerar y doblar).
     /// </summary>
-    public class HoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+    public class HoldButton : MonoBehaviour
     {
-        readonly HashSet<int> pressing = new HashSet<int>();
+        RectTransform rect;
 
-        public bool Held => pressing.Count > 0;
+        public bool Held { get; private set; }
 
-        public void OnPointerDown(PointerEventData e) => pressing.Add(e.pointerId);
-        public void OnPointerUp(PointerEventData e) => pressing.Remove(e.pointerId);
-        // Si el dedo se va del botón sin levantarse, deja de contar
-        public void OnPointerExit(PointerEventData e) => pressing.Remove(e.pointerId);
+        void Awake() => rect = (RectTransform)transform;
 
-        void OnDisable() => pressing.Clear();
+        void Update()
+        {
+            Held = false;
+            int touches = PointerInput.TouchCount;
+            if (touches > 0)
+            {
+                for (int i = 0; i < touches && !Held; i++)
+                    Held = Contains(PointerInput.TouchPosition(i));
+            }
+            else if (PointerInput.PrimaryHeld)
+            {
+                Held = Contains(PointerInput.PrimaryPosition);
+            }
+        }
+
+        // La interfaz de la carrera es "Screen Space Overlay", por eso la cámara va en null
+        bool Contains(Vector2 screenPos) => RectTransformUtility.RectangleContainsScreenPoint(rect, screenPos, null);
+
+        void OnDisable() => Held = false;
     }
 }
