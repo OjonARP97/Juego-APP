@@ -71,20 +71,22 @@ namespace JuegoApp
                 Color = new Color(0.3f, 0.3f, 0.35f), Size = 2, UnlockLevel = 1, MaxCount = 1,
                 BuildCost = 500, IncomePerCycle = 400, CycleSeconds = 120, BuildXp = 300,
             },
-            // ---------- Próximas etapas (visibles pero bloqueadas) ----------
+            // ---------- Banco central, ejército y armería (Etapa 4) ----------
             new BuildingDefinition {
-                Id = "banco_central", DisplayName = "Banco Central", Description = "Tu tesoro. Defendelo con tu ejército.",
+                Id = "banco_central", DisplayName = "Banco Central", Description = "Tu tesoro. Guarda mucho, pero hay que defenderlo.",
                 Category = BuildingCategory.CentralBank, Shape = PlaceholderShape.Tower,
-                Color = new Color(0.9f, 0.8f, 0.3f), Size = 2, UnlockLevel = 10, MaxCount = 1,
-                BuildCost = 10000, IncomePerCycle = 0, CycleSeconds = 60, BuildXp = 500,
-                ComingSoon = true, ComingSoonText = "Etapa 4",
+                // PRUEBA: nivel 1 y precio 400 para poder probarlo desde el principio.
+                // Valores pensados para el juego final: UnlockLevel = 10, BuildCost = 10000.
+                Color = new Color(0.9f, 0.8f, 0.3f), Size = 2, UnlockLevel = 1, MaxCount = 1,
+                BuildCost = 400, IncomePerCycle = 200, CycleSeconds = 60, StorageCycles = 30, BuildXp = 500,
             },
             new BuildingDefinition {
-                Id = "armeria", DisplayName = "Armería", Description = "Prepará tu ejército para atacar.",
+                Id = "armeria", DisplayName = "Armería", Description = "Entrená tu ejército para defender y atacar.",
                 Category = BuildingCategory.Armory, Shape = PlaceholderShape.Factory,
-                Color = new Color(0.5f, 0.25f, 0.25f), Size = 2, UnlockLevel = 10, MaxCount = 1,
-                BuildCost = 8000, IncomePerCycle = 0, CycleSeconds = 60, BuildXp = 400,
-                ComingSoon = true, ComingSoonText = "Etapa 4",
+                // PRUEBA: nivel 1 y precio 400 para poder probarlo desde el principio.
+                // Valores pensados para el juego final: UnlockLevel = 10, BuildCost = 8000.
+                Color = new Color(0.5f, 0.25f, 0.25f), Size = 2, UnlockLevel = 1, MaxCount = 1,
+                BuildCost = 400, IncomePerCycle = 0, CycleSeconds = 60, BuildXp = 400,
             },
         };
 

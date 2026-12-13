@@ -1,4 +1,4 @@
-# Juego APP — Ciudad (Etapas 1, 2 y 3)
+# Juego APP — Ciudad (Etapas 1 a 4)
 
 Juego de construir una ciudad en 3D, para PC y celular, hecho con **Unity**.
 
@@ -33,9 +33,22 @@ En la **Etapa 3** (garage; por ahora, para probar, se puede construir desde el n
   Si te salís mucho, tocá **Volver a la pista**.
 - Cuantos más autos y mejoras tengas, más ingreso pasivo da el garage.
 
-El banco central y la armería ya aparecen en el menú como "Próximamente". Se activan en las próximas etapas.
+En la **Etapa 4** (banco central y armería; por ahora, para probar, se construyen desde el nivel 1 por 400 monedas cada uno) podés:
 
-Por ahora los interiores y las carreras son un **boceto**; la parte visual se trabaja más adelante.
+- Construir el **Banco Central** (máx. 1): junta monedas como los otros edificios, pero guarda mucho más (es tu tesoro).
+- Construir la **Armería** (máx. 1) y **entrenar tropas**: Soldado (barato, cuerpo a cuerpo), Tirador (dispara de lejos)
+  y Blindado (lento y muy fuerte). Cada tropa tarda un rato en entrenarse y sigue entrenando con el juego cerrado.
+- **Mejorar cada tipo de tropa** (más vida y más daño). Mejorar la armería en la ciudad da más lugar para tropas
+  y entrena más rápido.
+- **Atacar 5 bases enemigas** con todo tu ejército. La batalla se ve en 3D (tus tropas azules, las enemigas rojas)
+  y gana el que destruye el banco del otro. Las tropas que caen se pierden. Ganar da monedas (la primera vez, más).
+- **Defender tu banco**: cada 10 minutos (prueba; final: 45) llegan bandidos. Los enfrentan tu ejército y la torreta
+  del banco. Si ganan ellos, se llevan el 40% de lo que el banco tenía sin recolectar. En defensa no perdés tropas.
+  Con el botón **Mirar simulacro** ves en 3D cómo sería el próximo ataque, sin que pase nada de verdad.
+  El botón violeta **Bandidos ya** hace que lleguen al instante (solo para probar).
+- Atacar y defenderte de **otros jugadores** llega con el modo online (etapa 7).
+
+Por ahora los interiores, las carreras y las batallas son un **boceto**; la parte visual se trabaja más adelante.
 
 Los edificios son formas simples (cubos y cilindros) a propósito: sirven para probar que el juego funciona. Más adelante se cambian por modelos 3D lindos.
 
@@ -141,10 +154,13 @@ Con el juego en Play, en el menú de arriba del editor:
 
 | Restaurante (2x2, máx. 3) | Local con interior | 1 (prueba; final: 6) | 300 (prueba; final: 3.000) | 300 cada 90s, más los platos |
 | Garage (2x2, máx. 1) | Garage con autos | 1 (prueba; final: 8) | 500 (prueba; final: 5.000) | 400 cada 2 min, más las carreras |
+| Banco Central (2x2, máx. 1) | Tesoro a defender | 1 (prueba; final: 10) | 400 (prueba; final: 10.000) | 200 por minuto, guarda 30 minutos |
+| Armería (2x2, máx. 1) | Ejército | 1 (prueba; final: 10) | 400 (prueba; final: 8.000) | No da monedas; las batallas sí |
 
 Los precios y las ganancias se cambian fácil en `Assets/Scripts/Buildings/BuildingCatalog.cs`.
 Los platos y las mejoras del restaurante, en `Assets/Scripts/Restaurant/RestaurantData.cs`.
 Los autos, las piezas y los circuitos, en `Assets/Scripts/Garage/GarageData.cs`.
+Las tropas, las bases enemigas y los bandidos, en `Assets/Scripts/Army/ArmyData.cs`.
 
 ---
 

@@ -39,8 +39,17 @@ Assets/
       RaceTrack.cs              Arma el circuito en 3D a partir de sus puntos y sabe dónde está cada auto
       RaceCar.cs                Un auto: física simple, vueltas, y manejo automático de los bots
       RaceManager.cs            La carrera: largada, cámara, controles en pantalla y resultado
-    Core/SelfTest.cs            Prueba automática de la carrera (la usa GitHub con "?prueba=carrera")
-    UI/                         Interfaz creada por código (HUD, menús, paneles, HoldButton)
+    Army/
+      ArmyData.cs               Tropas, bases enemigas y bandidos (acá se balancea) y qué se guarda
+      ArmoryInterior.cs         Armería: entrenar tropas (con hora de inicio, sigue con el juego cerrado), mejorarlas y atacar
+      ArmoryScreen.cs           Pantalla de la armería (boceto)
+      CentralBankInterior.cs    Banco central: ataques de bandidos cada tanto y simulacro de defensa
+      CentralBankScreen.cs      Pantalla del banco (boceto)
+      BattleSim.cs              La batalla en números (sin dibujar). Sirve para mirarla y para resolverla sola
+      BattleView.cs             Dibuja la batalla en 3D lejos de la ciudad, con su cámara y botones
+    Core/SelfTest.cs            Prueba automática de la carrera y del ejército (la usa GitHub con "?prueba=carrera")
+    UI/                         Interfaz creada por código (HUD, menús, paneles, HoldButton,
+                                InteriorScreenBase para las pantallas de "por dentro")
 ```
 
 ## Dónde se enchufan las próximas etapas
@@ -53,7 +62,11 @@ Assets/
   (`RaceManager`), y se borran al terminar; se pueden pasar a una escena aparte más adelante.
   Los autos no chocan entre sí todavía (a propósito, para el boceto).
   Los futuros micro y avión (etapa 6) se agregan como autos especiales en `GarageCatalog`.
-- **Etapa 4, banco central y armería:** ya están en el catálogo como `CentralBank` y `Armory`.
+- **Etapa 4, banco central, ejército y armería (hecha, boceto):** `ArmoryInterior` guarda el ejército, la cola
+  de entrenamiento, el nivel de cada tropa y las bases ganadas. `CentralBankInterior` guarda cuándo llegan los
+  próximos bandidos y el historial. Las batallas usan `BattleSim` (lógica pura): el banco la corre "sin mirar"
+  para los bandidos (también lo que pasó con el juego cerrado, hasta 2 ataques) y `BattleView` la dibuja.
+  Para el online (etapa 7), el ataque a otro jugador es la misma `BattleSim` con su ejército como defensor.
 - **Etapa 5, cofres y skins:** las skins se guardan en `SaveData.ownedSkins` y en `BuildingSave.skinId`.
   La moneda premium es `CurrencyType.Gems`. Las probabilidades de cada cofre se van a definir en datos
   y se muestran siempre en pantalla.
