@@ -305,7 +305,7 @@ namespace JuegoApp
             var b = controller.Selected;
             if (b == null) return;
             if (b.Interior != null) b.Interior.Open(b);
-            else GameEvents.RaiseToast("Este edificio no tiene interior. El garage llega en la Etapa 3");
+            else GameEvents.RaiseToast("Este edificio no tiene interior");
         }
 
         void OnLevelUp(int level)

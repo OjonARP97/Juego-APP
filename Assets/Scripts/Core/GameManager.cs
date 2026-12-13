@@ -22,6 +22,10 @@ namespace JuegoApp
         public PlayerProgress Progress { get; private set; }
         public CityManager City { get; private set; }
         public CityController Controller { get; private set; }
+        public HUD Hud { get; private set; }
+
+        /// <summary>Modo prueba automática (?prueba=carrera en la dirección web): no guarda la partida.</summary>
+        public bool TestMode { get; private set; }
 
         float autoSaveTimer;
         bool loaded;
@@ -83,6 +87,7 @@ namespace JuegoApp
             var hud = new GameObject("HUD").AddComponent<HUD>();
             hud.transform.SetParent(transform, false);
             hud.Init(City, Controller);
+            Hud = hud;
 
             // Ganancias mientras el juego estuvo cerrado
             if (data.lastSaveUtcTicks > 0)
@@ -102,6 +107,14 @@ namespace JuegoApp
 
             loaded = true;
             Debug.Log("[Juego] Juego iniciado");
+
+            // Prueba automática de la versión web (la usa GitHub antes de publicar)
+            var url = Application.absoluteURL ?? "";
+            if (url.Contains("prueba=carrera"))
+            {
+                TestMode = true;
+                StartCoroutine(SelfTest.RunRaceTest(this));
+            }
         }
 
         void SetupLight()
@@ -134,7 +147,7 @@ namespace JuegoApp
 
         public void Save()
         {
-            if (!loaded) return;
+            if (!loaded || TestMode) return;
             var data = new SaveData
             {
                 coins = Wallet.Coins,

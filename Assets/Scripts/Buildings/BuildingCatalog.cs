@@ -62,14 +62,16 @@ namespace JuegoApp
                 Color = new Color(0.95f, 0.7f, 0.3f), Size = 2, UnlockLevel = 1, MaxCount = 3,
                 BuildCost = 300, IncomePerCycle = 300, CycleSeconds = 90, BuildXp = 200,
             },
-            // ---------- Próximas etapas (visibles pero bloqueadas) ----------
+            // ---------- Garage y carreras (Etapa 3) ----------
             new BuildingDefinition {
-                Id = "garage", DisplayName = "Garage", Description = "Armá autos para correr. Después, micro y avión.",
+                Id = "garage", DisplayName = "Garage", Description = "Comprá y mejorá autos, y corré carreras.",
                 Category = BuildingCategory.Garage, Shape = PlaceholderShape.Factory,
-                Color = new Color(0.3f, 0.3f, 0.35f), Size = 2, UnlockLevel = 8, MaxCount = 1,
-                BuildCost = 5000, IncomePerCycle = 400, CycleSeconds = 120, BuildXp = 300,
-                ComingSoon = true, ComingSoonText = "Etapa 3",
+                // PRUEBA: nivel 1 y precio 500 para poder probarlo desde el principio.
+                // Valores pensados para el juego final: UnlockLevel = 8, BuildCost = 5000.
+                Color = new Color(0.3f, 0.3f, 0.35f), Size = 2, UnlockLevel = 1, MaxCount = 1,
+                BuildCost = 500, IncomePerCycle = 400, CycleSeconds = 120, BuildXp = 300,
             },
+            // ---------- Próximas etapas (visibles pero bloqueadas) ----------
             new BuildingDefinition {
                 Id = "banco_central", DisplayName = "Banco Central", Description = "Tu tesoro. Defendelo con tu ejército.",
                 Category = BuildingCategory.CentralBank, Shape = PlaceholderShape.Tower,

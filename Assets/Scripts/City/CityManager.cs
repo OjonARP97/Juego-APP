@@ -68,6 +68,7 @@ namespace JuegoApp
             var b = go.AddComponent<Building>();
             b.Init(def, x, y, Grid.CellSize, level, stored);
             if (def.Category == BuildingCategory.Restaurant) go.AddComponent<RestaurantInterior>();
+            if (def.Category == BuildingCategory.Garage) go.AddComponent<GarageInterior>();
             Grid.Occupy(b, x, y, def.Size);
             buildings.Add(b);
             return b;
