@@ -14,7 +14,7 @@ namespace JuegoApp
 
         WorldManager world;
         Text headerText;
-        readonly List<(TravelVehicleDefinition v, Text info, Button btn)> vehicleRows = new List<(TravelVehicleDefinition, Text, Button)>();
+        Text vehiclesText;
         readonly List<(RegionDefinition r, Text info, Button btn)> regionRows = new List<(RegionDefinition, Text, Button)>();
 
         public static bool IsOpen => instance != null && instance.Visible;
@@ -57,13 +57,8 @@ namespace JuegoApp
         {
             headerText = Paragraph("", 90, 19);
 
-            Title("Vehículos para viajar (se construyen en el garage)");
-            foreach (var v in WorldCatalog.Vehicles)
-            {
-                var vehicle = v;
-                var r = Row("Vehiculo_" + v.Id, 74, () => world?.TryBuildVehicle(vehicle));
-                vehicleRows.Add((v, r.info, r.a));
-            }
+            Title("Tus vehículos para viajar");
+            vehiclesText = Paragraph("", 30 * WorldCatalog.Vehicles.Count + 30, 18);
 
             Title($"Provincias de {WorldCatalog.Home.CountryName} (en micro)");
             foreach (var reg in WorldCatalog.Regions)
@@ -75,7 +70,7 @@ namespace JuegoApp
 
             Paragraph("Cada provincia y cada país tiene su propia ciudad. Las monedas, las gemas y tu nivel son los mismos en todos lados.\n" +
                       "Las ciudades donde no estás siguen juntando monedas (hasta 8 horas) y te las pagan cuando volvés.\n" +
-                      "El micro y el avión son tuyos para siempre: sirven para ir y volver todas las veces que quieras.", 90, 16);
+                      "El micro y el avión se construyen en el garage y son tuyos para siempre: sirven para ir y volver todas las veces que quieras.", 90, 16);
         }
 
         void AddRegionRow(RegionDefinition reg)
@@ -104,21 +99,16 @@ namespace JuegoApp
                 $"<color=#7CE38B>Bonus de acá: {WorldCatalog.BonusText(here)}</color>\n" +
                 $"Tus monedas: <b>{UIUtil.Money(gm.Wallet.Coins)}</b>   Viajes hechos: {world.State.trips}";
 
-            foreach (var (v, info, btn) in vehicleRows)
+            string vehicles = "";
+            foreach (var v in WorldCatalog.Vehicles)
             {
                 var status = world.StatusOf(v);
-                string state = status == VehicleStatus.Ready ? "<color=#7CE38B>¡Listo! Ya lo podés usar</color>"
-                    : status == VehicleStatus.Building ? $"<color=#FFC857>Construyéndose: faltan {UIUtil.Duration(world.SecondsLeft(v))}</color>"
-                    : $"Tarda {UIUtil.Duration(v.BuildSeconds)} en construirse";
-                info.text = $"<b>{v.DisplayName}</b>: {v.Description}\n{state}";
-                if (status != VehicleStatus.None)
-                    SetButton(btn, status == VehicleStatus.Ready ? "Lo tenés" : "En el garage...", false, UIFactory.GreenColor);
-                else if (!world.CanBuildVehicle(v, out var why))
-                    SetButton(btn, why, false, UIFactory.GreenColor);
-                else
-                    SetButton(btn, $"Construir\n{UIUtil.Money(v.Price)}", true,
-                        gm.Wallet.CanAfford(CurrencyType.Coins, v.Price) ? UIFactory.GreenColor : UIFactory.DisabledColor);
+                vehicles += $"<b>{v.DisplayName}</b> ({v.Description.TrimEnd('.').ToLower()}): " +
+                    (status == VehicleStatus.Ready ? "<color=#7CE38B>¡listo!</color>"
+                     : status == VehicleStatus.Building ? $"<color=#FFC857>construyéndose, faltan {UIUtil.Duration(world.SecondsLeft(v))}</color>"
+                     : "todavía no lo tenés") + "\n";
             }
+            vehiclesText.text = vehicles + "Se construyen adentro del garage (tocá el garage y Abrir garage).";
 
             foreach (var (r, info, btn) in regionRows)
             {

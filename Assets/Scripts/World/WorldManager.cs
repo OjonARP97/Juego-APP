@@ -12,7 +12,7 @@ namespace JuegoApp
     /// - Cada provincia o país tiene su propia ciudad. La ciudad donde estás vive en la escena;
     ///   las otras se guardan en WorldSave.cities y siguen juntando monedas mientras no estás (hasta 8 horas).
     /// - Para viajar a otra provincia del mismo país hace falta un micro; para ir a otro país, un avión.
-    ///   Se construyen en el garage (tardan un rato, siguen con el juego cerrado) y sirven en todos los mundos.
+    ///   Se construyen solo adentro del garage, se desbloquean con el nivel del personaje y del garage (tardan un rato, siguen con el juego cerrado) y sirven en todos los mundos.
     /// </summary>
     public class WorldManager
     {
@@ -69,27 +69,26 @@ namespace JuegoApp
             return Mathf.Max(0, (float)TimeSpan.FromTicks(s.readyUtcTicks - DateTime.UtcNow.Ticks).TotalSeconds);
         }
 
-        /// <summary>¿Hay un garage en la ciudad donde estás? (los vehículos se construyen ahí)</summary>
-        public static bool HasGarageHere()
-        {
-            var city = GameManager.Instance != null ? GameManager.Instance.City : null;
-            if (city == null) return false;
-            foreach (var b in city.Buildings) if (b.Definition.Category == BuildingCategory.Garage) return true;
-            return false;
-        }
-
-        public bool CanBuildVehicle(TravelVehicleDefinition v, out string reason)
+        /// <summary>
+        /// ¿Se puede construir en este garage? Se desbloquea con el nivel del personaje y el del garage.
+        /// </summary>
+        public bool CanBuildVehicle(TravelVehicleDefinition v, GarageInterior garage, out string reason)
         {
             if (StatusOf(v) != VehicleStatus.None) { reason = StatusOf(v) == VehicleStatus.Ready ? "Ya lo tenés" : "Construyéndose"; return false; }
-            if (GameManager.Instance.Progress.Level < v.UnlockLevel) { reason = $"Nivel {v.UnlockLevel}"; return false; }
-            if (!HasGarageHere()) { reason = "Necesitás un garage en esta ciudad"; return false; }
+            int playerLevel = GameManager.Instance.Progress.Level;
+            int garageLevel = garage != null ? garage.BuildingLevel : 0;
+            if (playerLevel < v.UnlockLevel && garageLevel < v.UnlockGarageLevel)
+            { reason = $"Nivel {v.UnlockLevel} y garage nivel {v.UnlockGarageLevel}"; return false; }
+            if (playerLevel < v.UnlockLevel) { reason = $"Se desbloquea en nivel {v.UnlockLevel}"; return false; }
+            if (garageLevel < v.UnlockGarageLevel) { reason = $"Mejorá el garage a nivel {v.UnlockGarageLevel}"; return false; }
             reason = null;
             return true;
         }
 
-        public bool TryBuildVehicle(TravelVehicleDefinition v)
+        /// <summary>Empieza a construir el micro o el avión. Solo se llama desde adentro del garage.</summary>
+        public bool TryBuildVehicle(TravelVehicleDefinition v, GarageInterior garage)
         {
-            if (!CanBuildVehicle(v, out var reason)) { GameEvents.RaiseToast(reason); return false; }
+            if (!CanBuildVehicle(v, garage, out var reason)) { GameEvents.RaiseToast(reason); return false; }
             var gm = GameManager.Instance;
             if (!gm.Wallet.TrySpend(CurrencyType.Coins, v.Price)) { GameEvents.RaiseToast("No te alcanzan las monedas"); return false; }
             State.vehicles.Add(new VehicleBuildSave
@@ -133,7 +132,7 @@ namespace JuegoApp
             var v = VehicleNeededFor(r);
             if (!Has(v.Id))
             {
-                reason = StatusOf(v) == VehicleStatus.Building ? $"{v.DisplayName} en construcción" : $"Necesitás un {v.DisplayName.ToLower()}";
+                reason = StatusOf(v) == VehicleStatus.Building ? $"{v.DisplayName} en construcción" : $"Construí un {v.DisplayName.ToLower()} en el garage";
                 return false;
             }
             reason = null;
