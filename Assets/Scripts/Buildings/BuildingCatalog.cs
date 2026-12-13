@@ -57,8 +57,10 @@ namespace JuegoApp
             new BuildingDefinition {
                 Id = "restaurante", DisplayName = "Restaurante", Description = "Mejoralo por dentro para ganar más.",
                 Category = BuildingCategory.Restaurant, Shape = PlaceholderShape.Shop,
-                Color = new Color(0.95f, 0.7f, 0.3f), Size = 2, UnlockLevel = 6, MaxCount = 3,
-                BuildCost = 3000, IncomePerCycle = 300, CycleSeconds = 90, BuildXp = 200,
+                // PRUEBA: nivel 1 y precio 300 para poder probarlo desde el principio.
+                // Valores pensados para el juego final: UnlockLevel = 6, BuildCost = 3000.
+                Color = new Color(0.95f, 0.7f, 0.3f), Size = 2, UnlockLevel = 1, MaxCount = 3,
+                BuildCost = 300, IncomePerCycle = 300, CycleSeconds = 90, BuildXp = 200,
             },
             // ---------- Próximas etapas (visibles pero bloqueadas) ----------
             new BuildingDefinition {
