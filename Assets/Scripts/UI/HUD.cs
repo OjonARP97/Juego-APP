@@ -335,8 +335,7 @@ namespace JuegoApp
             var cm = GameManager.Instance != null ? GameManager.Instance.Cosmetics : null;
             if (cm == null || missionsBtn == null) return;
             bool reward = cm.AnyReward;
-            UIFactory.SetButtonText(missionsBtn, reward ? "Misiones
-¡premio!" : "Misiones y cofres");
+            UIFactory.SetButtonText(missionsBtn, reward ? "Misiones\n¡premio!" : "Misiones y cofres");
             UIFactory.SetButtonColor(missionsBtn, reward ? new Color(0.9f, 0.6f, 0.1f) : MissionsColor);
         }
 
