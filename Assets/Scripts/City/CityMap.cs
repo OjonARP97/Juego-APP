@@ -35,8 +35,8 @@ namespace JuegoApp
         public static readonly int[] BridgeX = { Center - 6, Center + 8 };  // puentes de piedra
         public const int MountainMinY = Center + 22;                        // detrás del río: montañas y bosque
         public const int MountainMinX = 118;                                // y en el borde de arriba a la derecha
-        public const int RailMinY = Center - 13, RailMaxY = Center - 10;    // vía del tren, a lo largo de x
-        public static readonly Vector2Int[] Windmills = { new Vector2Int(Center - 12, Center - 18), new Vector2Int(Center + 10, Center - 18) };
+        public const int RailMinY = Center - 14, RailMaxY = Center - 11;    // vía del tren (deja libre el mapa viejo de 20 x 20)
+        public static readonly Vector2Int[] Windmills = { new Vector2Int(Center - 12, Center - 19), new Vector2Int(Center + 10, Center - 19) };
         public const int HighwayX = 92, HighwayWidth = 3;                   // ruta principal que entra por abajo a la derecha
 
         /// <summary>¿Hay paisaje fijo en esta casilla (río, montañas, vía, molinos)? Ahí no se construye nunca.</summary>
