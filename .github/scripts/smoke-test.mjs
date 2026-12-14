@@ -116,10 +116,10 @@ if (ok) {
   ok = check(demo, 'Barrio de muestra con los dibujos de Gemini');
 }
 
-// 5) Partida nueva vista de lejos ("?zoom=30"): para ver el pueblo sobre toda la pintura del paisaje.
+// 5) Partida nueva vista de lejos ("?zoom=60"): para ver el pueblo sobre toda la pintura del paisaje.
 if (ok) {
   const sep = url.includes('?') ? '&' : '?';
-  const far = await run(url + sep + 'zoom=30', { doneText: '[Juego] Juego iniciado', timeoutMs: 180000, shotFile: 'smoke-test-lejos.png' });
+  const far = await run(url + sep + 'zoom=60', { doneText: '[Juego] Juego iniciado', timeoutMs: 180000, shotFile: 'smoke-test-lejos.png' });
   ok = check(far, 'Partida nueva vista de lejos');
 }
 

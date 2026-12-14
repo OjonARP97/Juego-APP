@@ -73,7 +73,8 @@ namespace JuegoApp
             if (cityCam == null) cityCam = cam.gameObject.AddComponent<CityCamera>();
             cityCam.Init(cam, new Vector2(GridWidth * CellSize * 0.5f, GridHeight * CellSize * 0.5f));
             cityCam.SetScreenBounds(Landscape.ScreenBounds(CellSize));
-            cityCam.LookAt(grid.AreaCenter(CityMap.Center, CityMap.Center + 1, 2, 2));
+            // Arranca un poco más arriba del pueblo para que se vean el río, el tren y la fortaleza
+            cityCam.LookAt(grid.AreaCenter(CityMap.Center + 6, CityMap.Center + 6, 2, 2));
 
             // Controles
             Controller = gameObject.AddComponent<CityController>();
