@@ -55,7 +55,7 @@ namespace JuegoApp
             new BuildingDefinition {
                 Id = "supermercado", DisplayName = "Supermercado", Art = "super", Description = "Grande y con mucha clientela.",
                 Category = BuildingCategory.Shop, Shape = PlaceholderShape.Shop,
-                Color = new Color(0.4f, 0.75f, 0.95f), Size = 2, UnlockLevel = 4,
+                Color = new Color(0.4f, 0.75f, 0.95f), Size = 3, UnlockLevel = 4,
                 BuildCost = 900, IncomePerCycle = 90, CycleSeconds = 60, BuildXp = 80,
             },
             new BuildingDefinition {
@@ -63,7 +63,7 @@ namespace JuegoApp
                 Category = BuildingCategory.Restaurant, Shape = PlaceholderShape.Shop,
                 // PRUEBA: nivel 1 y precio 300 para poder probarlo desde el principio.
                 // Valores pensados para el juego final: UnlockLevel = 6, BuildCost = 3000.
-                Color = new Color(0.95f, 0.7f, 0.3f), Size = 2, UnlockLevel = 1, MaxCount = 3,
+                Color = new Color(0.95f, 0.7f, 0.3f), Size = 3, UnlockLevel = 1, MaxCount = 3,
                 BuildCost = 300, IncomePerCycle = 300, CycleSeconds = 90, BuildXp = 200,
             },
 
@@ -71,13 +71,13 @@ namespace JuegoApp
             new BuildingDefinition {
                 Id = "taller", DisplayName = "Taller", Art = "taller", Description = "Produce hierro, tornillos y metal.",
                 Category = BuildingCategory.Factory, Shape = PlaceholderShape.Factory,
-                Color = new Color(0.7f, 0.6f, 0.5f), Size = 2, UnlockLevel = 2,
+                Color = new Color(0.7f, 0.6f, 0.5f), Size = 3, UnlockLevel = 2,
                 BuildCost = 300, IncomePerCycle = 45, CycleSeconds = 60, BuildXp = 35,
             },
             new BuildingDefinition {
                 Id = "fabrica", DisplayName = "Fábrica", Art = "fabrica", Description = "Produce más materiales y más rápido.",
                 Category = BuildingCategory.Factory, Shape = PlaceholderShape.Factory,
-                Color = new Color(0.55f, 0.55f, 0.6f), Size = 2, UnlockLevel = 4,
+                Color = new Color(0.55f, 0.55f, 0.6f), Size = 4, UnlockLevel = 4,
                 BuildCost = 2000, IncomePerCycle = 250, CycleSeconds = 120, BuildXp = 150,
             },
 
@@ -87,7 +87,7 @@ namespace JuegoApp
                 Category = BuildingCategory.Garage, Shape = PlaceholderShape.Factory,
                 // PRUEBA: nivel 1 y precio 500 para poder probarlo desde el principio.
                 // Valores pensados para el juego final: UnlockLevel = 8, BuildCost = 5000.
-                Color = new Color(0.3f, 0.3f, 0.35f), Size = 2, UnlockLevel = 1, MaxCount = 1,
+                Color = new Color(0.3f, 0.3f, 0.35f), Size = 6, UnlockLevel = 1, MaxCount = 1,
                 BuildCost = 500, IncomePerCycle = 400, CycleSeconds = 120, BuildXp = 300,
             },
             new BuildingDefinition {
@@ -95,7 +95,7 @@ namespace JuegoApp
                 Category = BuildingCategory.Armory, Shape = PlaceholderShape.Factory,
                 // PRUEBA: nivel 1 y precio 400 para poder probarlo desde el principio.
                 // Valores pensados para el juego final: UnlockLevel = 10, BuildCost = 8000.
-                Color = new Color(0.5f, 0.25f, 0.25f), Size = 2, UnlockLevel = 1, MaxCount = 1,
+                Color = new Color(0.5f, 0.25f, 0.25f), Size = 4, UnlockLevel = 1, MaxCount = 1,
                 BuildCost = 400, IncomePerCycle = 0, CycleSeconds = 60, BuildXp = 400,
             },
             new BuildingDefinition {
@@ -104,7 +104,7 @@ namespace JuegoApp
                 Category = BuildingCategory.CentralBank, Shape = PlaceholderShape.Tower,
                 // PRUEBA: nivel 1 y precio 400 para poder probarlo desde el principio.
                 // Valores pensados para el juego final: UnlockLevel = 10, BuildCost = 10000.
-                Color = new Color(0.9f, 0.8f, 0.3f), Size = 2, UnlockLevel = 1, MaxCount = 1,
+                Color = new Color(0.9f, 0.8f, 0.3f), Size = 4, UnlockLevel = 1, MaxCount = 1,
                 BuildCost = 400, IncomePerCycle = 200, CycleSeconds = 60, StorageCycles = 30, BuildXp = 500,
             },
             new BuildingDefinition {
@@ -112,7 +112,7 @@ namespace JuegoApp
                 Description = "Prepara espías para conseguir ítems y skins de otros países (por ahora junta monedas).",
                 Category = BuildingCategory.Espionage, Shape = PlaceholderShape.Tower,
                 // PRUEBA: nivel 1 y precio 600. El nivel final todavía está a definir.
-                Color = new Color(0.35f, 0.35f, 0.45f), Size = 2, UnlockLevel = 1, MaxCount = 1,
+                Color = new Color(0.35f, 0.35f, 0.45f), Size = 3, UnlockLevel = 1, MaxCount = 1,
                 BuildCost = 600, IncomePerCycle = 120, CycleSeconds = 90, BuildXp = 300,
             },
 

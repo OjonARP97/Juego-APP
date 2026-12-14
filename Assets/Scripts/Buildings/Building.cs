@@ -80,7 +80,6 @@ namespace JuegoApp
                 var b = drawing.sprite.bounds;
                 box.center = b.center;
                 box.size = new Vector3(b.size.x * 0.8f, b.size.y * 0.9f, 0.05f);
-                BuildingVisuals.AddLevelAccessories(Definition, Level, body, cellSize);
             }
             else
             {
@@ -174,6 +173,9 @@ namespace JuegoApp
 
         /// <summary>Vuelve a armar el dibujo con la pintura y el adorno elegidos (Etapa 5).</summary>
         public void RefreshLook() => BuildBody();
+
+        /// <summary>Cambia la casilla donde está (al mudarlo).</summary>
+        public void SetGridPosition(int x, int y) { GridX = x; GridY = y; }
 
         /// <summary>Gira el edificio (muestra el dibujo espejado).</summary>
         public void Rotate()

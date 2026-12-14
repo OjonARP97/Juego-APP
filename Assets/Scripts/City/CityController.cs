@@ -31,6 +31,8 @@ namespace JuegoApp
         // Modo construcción
         public BuildingDefinition Placing { get; private set; }
         public string PlacingModel { get; private set; } = "";
+        /// <summary>Edificio que se está cambiando de lugar (null si se está construyendo uno nuevo).</summary>
+        public Building Moving { get; private set; }
         GameObject ghost;
         Vector2Int ghostCell;
         bool ghostValid;
@@ -272,6 +274,27 @@ namespace JuegoApp
             GameEvents.RaisePlacementChanged(def);
         }
 
+        /// <summary>
+        /// Cambiar de lugar un edificio ya construido: se elige el lugar nuevo igual que al construir.
+        /// Mientras tanto su terreno queda libre (por si se lo quiere correr un poquito).
+        /// </summary>
+        public void StartMove(Building b)
+        {
+            if (b == null) return;
+            SetTool(StreetTool.None);
+            CancelPlacement();
+            Select(null);
+            Moving = b;
+            city.Grid.Free(b.GridX, b.GridY, b.Definition.SizeX, b.Definition.SizeZ);
+            b.gameObject.SetActive(false);
+            Placing = b.Definition;
+            PlacingModel = b.Model;
+            BuildGhost();
+            ghostCell = new Vector2Int(int.MinValue, int.MinValue);
+            MoveGhostTo(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));
+            GameEvents.RaisePlacementChanged(Placing);
+        }
+
         /// <summary>El mejor modelo que ya tenés desbloqueado (en la decoración, el más nuevo).</summary>
         public string BestModel(BuildingDefinition def)
         {
@@ -306,7 +329,8 @@ namespace JuegoApp
             if (ghost != null) Destroy(ghost);
             ghost = new GameObject("VistaPrevia");
             var cs = city.Grid.CellSize;
-            BuildingVisuals.CreateDrawing(Placing, PlacingModel, 1, ghost.transform, cs, out _);
+            BuildingVisuals.CreateDrawing(Placing, PlacingModel, Moving != null ? Moving.Level : 1, ghost.transform, cs, out var ghostDrawing);
+            if (ghostDrawing != null && Moving != null) ghostDrawing.flipX = Moving.Flipped;
             // Rombo de color en el piso que muestra el terreno que ocupa
             var marker = IsoView.FlatRect("Terreno", ghost.transform,
                 -Placing.SizeX * cs * 0.5f, -Placing.SizeZ * cs * 0.5f, Placing.SizeX * cs * 0.5f, Placing.SizeZ * cs * 0.5f, 0.06f,
@@ -318,6 +342,16 @@ namespace JuegoApp
         {
             if (ghost != null) Destroy(ghost);
             ghost = null;
+            if (Moving != null)
+            {
+                // Se canceló la mudanza: vuelve a su lugar
+                if (Moving != null && Moving.gameObject != null)
+                {
+                    city.Grid.Occupy(Moving, Moving.GridX, Moving.GridY, Moving.Definition.SizeX, Moving.Definition.SizeZ);
+                    Moving.gameObject.SetActive(true);
+                }
+                Moving = null;
+            }
             if (Placing != null)
             {
                 Placing = null;
@@ -331,6 +365,16 @@ namespace JuegoApp
             if (!ghostValid) { GameEvents.RaiseToast(ghostReason ?? "No se puede construir ahí"); return; }
             var def = Placing;
             var cell = ghostCell;
+            if (Moving != null)
+            {
+                var b = Moving;
+                Moving = null;
+                city.MoveTo(b, cell.x, cell.y);
+                b.gameObject.SetActive(true);
+                CancelPlacement();
+                Select(b);
+                return;
+            }
             if (city.TryBuild(def, cell.x, cell.y, PlacingModel))
             {
                 CancelPlacement();
@@ -345,6 +389,7 @@ namespace JuegoApp
             get
             {
                 if (Placing == null || ghost == null) return "";
+                if (Moving != null) return "Elegí el lugar nuevo y confirmá (gratis)";
                 if (!ghostValid) return ghostReason ?? "";
                 if (Placing.IsDecoration)
                 {
