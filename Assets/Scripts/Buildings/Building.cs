@@ -98,8 +98,12 @@ namespace JuegoApp
         public long IncomeAtLevel(int level)
         {
             float mult = Interior != null ? Interior.IncomeMultiplier : 1f;
-            float happy = 1f + HappinessPercent / 100f;
-            return (long)Mathf.Round(Definition.IncomeAtLevel(level) * mult * RegionMultiplier * happy);
+            float plain = Definition.IncomeAtLevel(level) * mult * RegionMultiplier;
+            long baseIncome = (long)Mathf.Round(plain);
+            if (HappinessPercent <= 0 || baseIncome <= 0) return baseIncome;
+            // Con felicidad siempre suma algo, aunque el edificio gane poco (+8% de 5 sigue siendo +1)
+            long happy = (long)Mathf.Round(plain * (1f + HappinessPercent / 100f));
+            return Math.Max(happy, baseIncome + 1);
         }
 
         /// <summary>Etapa 6: bonus de ingreso de la provincia o país donde está la ciudad (1 = sin bonus).</summary>

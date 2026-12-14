@@ -94,7 +94,10 @@ namespace JuegoApp
                 tmp.SetActive(false);
                 Object.Destroy(tmp);
             }
-            var m = new Material(baseMaterial) { color = color };
+            // La luz del sol más la luz ambiente aclaran casi 1,4 veces: se compensa para que los colores
+            // se vean como se eligieron (si no, la nieve y el hielo quedan todos blancos)
+            var lit = new Color(color.r * 0.72f, color.g * 0.72f, color.b * 0.72f, color.a);
+            var m = new Material(baseMaterial) { color = lit };
             if (tex != null) m.mainTexture = tex;
             m.SetFloat("_Glossiness", 0f);
             return m;

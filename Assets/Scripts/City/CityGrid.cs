@@ -172,7 +172,7 @@ namespace JuegoApp
             IsoView.FlatRect("Alrededores", transform, -far, -far, far, far, -0.05f, outer);
         }
 
-        static readonly Color SnowA = new Color(0.96f, 0.97f, 1f), SnowB = new Color(0.92f, 0.94f, 0.98f);
+        static readonly Color SnowA = new Color(0.97f, 0.98f, 1f), SnowB = new Color(0.88f, 0.91f, 0.96f);
         static readonly Color LockedA = new Color(0.76f, 0.82f, 0.92f), LockedB = new Color(0.72f, 0.79f, 0.9f);
         static readonly Color NextA = new Color(0.84f, 0.88f, 0.96f), NextB = new Color(0.8f, 0.85f, 0.94f);
         static readonly Color EdgeA = new Color(0.88f, 0.91f, 0.95f), EdgeB = new Color(0.86f, 0.89f, 0.94f);
