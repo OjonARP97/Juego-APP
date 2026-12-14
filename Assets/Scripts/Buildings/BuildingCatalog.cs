@@ -71,7 +71,7 @@ namespace JuegoApp
             new BuildingDefinition {
                 Id = "taller", DisplayName = "Taller", Art = "taller", Description = "Produce hierro, tornillos y metal.",
                 Category = BuildingCategory.Factory, Shape = PlaceholderShape.Factory,
-                Color = new Color(0.7f, 0.6f, 0.5f), Size = 3, UnlockLevel = 2,
+                Color = new Color(0.7f, 0.6f, 0.5f), Size = 4, UnlockLevel = 2, // mismo tamaño que el garage (lo pidió Toto)
                 BuildCost = 300, IncomePerCycle = 45, CycleSeconds = 60, BuildXp = 35,
             },
             new BuildingDefinition {
@@ -87,7 +87,7 @@ namespace JuegoApp
                 Category = BuildingCategory.Garage, Shape = PlaceholderShape.Factory,
                 // PRUEBA: nivel 1 y precio 500 para poder probarlo desde el principio.
                 // Valores pensados para el juego final: UnlockLevel = 8, BuildCost = 5000.
-                Color = new Color(0.3f, 0.3f, 0.35f), Size = 6, UnlockLevel = 1, MaxCount = 1,
+                Color = new Color(0.3f, 0.3f, 0.35f), Size = 4, UnlockLevel = 1, MaxCount = 1, // mismo tamaño que el taller
                 BuildCost = 500, IncomePerCycle = 400, CycleSeconds = 120, BuildXp = 300,
             },
             new BuildingDefinition {

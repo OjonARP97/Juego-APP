@@ -157,7 +157,7 @@ namespace JuegoApp
             city.Grid.Free(house.GridX, house.GridY, casa.SizeX, casa.SizeZ);
             city.MoveTo(house, c - 6, y0 + 1);
             if (city.BuildingAt(c - 6, y0 + 1) != house || city.BuildingAt(c - 2, y0 + 1) == house) Debug.LogError("[Prueba] No se pudo mudar la casa");
-            if (BuildingCatalog.Get("garage").SizeX != 6 || BuildingCatalog.Get("supermercado").SizeX < 3) Debug.LogError("[Prueba] Los comercios tienen que ser más grandes que las casas");
+            if (BuildingCatalog.Get("garage").SizeX != BuildingCatalog.Get("taller").SizeX || BuildingCatalog.Get("garage").SizeX < 4 || BuildingCatalog.Get("supermercado").SizeX < 3) Debug.LogError("[Prueba] Los comercios tienen que ser más grandes que las casas");
 
             var save = gm.CreateSaveData();
             if (save.roads.Count < 10 || save.fences.Count < 5) Debug.LogError("[Prueba] No se guardan las calles o los cercos");
