@@ -32,7 +32,7 @@ namespace JuegoApp
         // Panel de edificio
         GameObject infoPanel;
         Text infoTitle, infoBody;
-        Button upgradeBtn, collectBtn, interiorBtn, styleBtn, rotateBtn, demolishBtn;
+        Button upgradeBtn, collectBtn, interiorBtn, styleBtn, rotateBtn, moveBtn, demolishBtn;
         Building demolishArmed; // primer toque en Demoler: pide confirmar
 
         // Barra de construcción
@@ -225,7 +225,7 @@ namespace JuegoApp
         void BuildInfoPanel(Transform root)
         {
             var panel = UIFactory.Panel("PanelEdificio", root, UIFactory.PanelColor);
-            panel.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(760, 300));
+            panel.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(860, 300));
 
             infoTitle = UIFactory.Label("Titulo", panel.transform, "", 28, UIFactory.Gold);
             infoTitle.rectTransform.Place(new Vector2(0, 1), new Vector2(20, -10), new Vector2(500, 38));
@@ -237,13 +237,14 @@ namespace JuegoApp
             ((RectTransform)close.transform).Place(new Vector2(1, 1), new Vector2(-10, -10), new Vector2(44, 40));
 
             var row = UIFactory.Rect("Botones", panel.transform);
-            row.Place(new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(730, 64));
+            row.Place(new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(830, 64));
             UIFactory.Horizontal(row.gameObject, 10, 0).childForceExpandWidth = true;
             upgradeBtn = UIFactory.Button("Mejorar", row, "Mejorar", UIFactory.GreenColor, OnUpgrade, 20);
             collectBtn = UIFactory.Button("Recolectar", row, "Recolectar", UIFactory.ButtonColor, OnCollect, 20);
             interiorBtn = UIFactory.Button("Interior", row, "Entrar", UIFactory.DisabledColor, OnInterior, 20);
             styleBtn = UIFactory.Button("Estilo", row, "Estilo", new Color(0.6f, 0.35f, 0.9f), OnStyle, 20); // Etapa 5: skins
             rotateBtn = UIFactory.Button("Girar", row, "Girar", new Color(0.2f, 0.6f, 0.65f), OnRotate, 20);
+            moveBtn = UIFactory.Button("Mover", row, "Mover", new Color(0.25f, 0.5f, 0.8f), () => controller.StartMove(controller.Selected), 20);
             demolishBtn = UIFactory.Button("Demoler", row, "Demoler", UIFactory.RedColor, OnDemolish, 20);
 
             infoPanel = panel.gameObject;

@@ -241,6 +241,20 @@ namespace JuegoApp
         }
 
         /// <summary>
+        /// Muda un edificio a (x,y): su terreno viejo ya tiene que estar libre (CityController.StartMove).
+        /// Guarda todo lo demás (nivel, monedas juntadas, interior).
+        /// </summary>
+        public void MoveTo(Building b, int x, int y)
+        {
+            b.SetGridPosition(x, y);
+            b.transform.position = Grid.AreaCenter(x, y, b.Definition.SizeX, b.Definition.SizeZ);
+            Grid.Occupy(b, x, y, b.Definition.SizeX, b.Definition.SizeZ);
+            RecomputeHappiness();
+            GameEvents.RaiseToast($"{b.Definition.DisplayName} mudado");
+            GameEvents.RaiseCityChanged();
+        }
+
+        /// <summary>
         /// Demuele un edificio: se saca del mapa y se devuelve la mitad de lo que costó construirlo
         /// (y lo que tenía juntado sin recolectar). Lo de adentro (interior) se pierde.
         /// </summary>
