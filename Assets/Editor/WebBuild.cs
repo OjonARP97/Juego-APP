@@ -84,6 +84,8 @@ namespace JuegoApp.EditorTools
             var keeper = new GameObject(KeeperName);
             foreach (PrimitiveType type in Enum.GetValues(typeof(PrimitiveType)))
                 GameObject.CreatePrimitive(type).transform.SetParent(keeper.transform, false);
+            // Los dibujos de Valdoria son sprites: así Unity incluye el SpriteRenderer y su material
+            new GameObject("Dibujo").AddComponent<SpriteRenderer>().transform.SetParent(keeper.transform, false);
             keeper.SetActive(false);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);

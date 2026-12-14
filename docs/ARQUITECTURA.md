@@ -19,13 +19,17 @@ Assets/
       BuildingDefinition.cs     Datos de cada tipo de edificio (precio, ingreso, nivel...)
       BuildingCatalog.cs        La lista de todos los edificios (acá se balancea)
       Building.cs               Un edificio construido: junta monedas, sube de nivel
-      BuildingVisuals.cs        Modelos 3D simples hechos con cubos (se reemplazan después)
+      BuildingVisuals.cs        Dibujo 2D de Valdoria de cada edificio (nivel 1/4/7/10 y accesorios); cubos de respaldo
       IBuildingInterior.cs      Enganche para interiores (restaurante, garage)
     City/
-      CityGrid.cs               Terreno y casilleros ocupados
+      CityMap.cs                Plano de Valdoria: 128 x 128, anillos por nivel, zona del banco, paisaje
+      IsoView.cs                Vista isométrica 2D: carga los dibujos y los para mirando a la cámara
+      Landscape.cs              Paisaje fijo del borde (río, puentes, montañas, tren, ruta, molinos, pinos)
+      StreetLayer.cs            Calles y cercos del jugador, con semáforos solos en los cruces
+      CityGrid.cs               Terreno y casilleros ocupados (edificios, calles y cercos)
       CityManager.cs            Reglas: construir, mejorar, recolectar
       CityController.cs         Toques/clics: seleccionar, ubicar edificios
-    CameraControl/CityCamera.cs Cámara: arrastrar y zoom
+    CameraControl/CityCamera.cs Cámara fija ortográfica (isométrica): arrastrar y zoom, no gira
     Input/PointerInput.cs       Mouse y pantalla táctil con el mismo código
     Restaurant/
       RestaurantData.cs         Platos y mejoras del restaurante (acá se balancea) y qué se guarda
@@ -91,6 +95,19 @@ Assets/
   en `Building.IncomeAtLevel`. Cada ciudad tiene sus propios edificios (garage, banco, armería y su ejército incluidos);
   monedas, gemas, nivel, skins y el micro y el avión son los mismos en todos lados.
 - **Etapa 7, online:** `SaveSystem` es el único lugar que lee y escribe la partida; ahí se conecta el servidor.
+
+## Valdoria (2D isométrico)
+
+- Los dibujos están en `Assets/Resources/Valdoria/Edificios` (`{dibujo}-n{1,4,7,10}[-{modelo}].png`) y
+  `Assets/Resources/Valdoria/Decoracion` (`{dibujo}-n{nivel del modelo}.png`). `Editor/ValdoriaSpriteImporter.cs`
+  los importa solos como sprites con el punto de apoyo abajo al centro (la punta de abajo del rombo).
+- La cámara es ortográfica con un ángulo fijo de 30° (`IsoView.Rotation`): el rombo de cada casilla queda 2:1.
+  Cada dibujo es un sprite parado mirando a la cámara, apoyado en la punta del terreno más cercana a la cámara
+  y con el ancho del rombo (`IsoView.AnchorOffset` y `FootprintWidth`). Así el orden de dibujo sale solo por la distancia.
+- `BuildingDefinition.Art`, `Models` (modelos para elegir, con nivel de desbloqueo), `Depth` (terrenos no cuadrados),
+  `Happiness` y `HappinessRadius` (decoración). `CityManager.RecomputeHappiness` calcula la felicidad de cada edificio.
+- Calles y cercos se guardan en `SaveData.roads` / `fences` (casilla = y * 128 + x), y por ciudad en `RegionCitySave`.
+- `SaveData.version` 2 = mapa grande: las partidas de antes se pasan con `CityManager.MigrateOldCity`.
 
 ## Agregar un edificio nuevo
 

@@ -3,15 +3,40 @@ using UnityEngine;
 namespace JuegoApp
 {
     /// <summary>
-    /// Arma modelos 3D simples con cubos y cilindros para cada edificio.
-    /// Cuando tengas modelos reales (gratis de Kenney, Quaternius, o hechos en Blender),
-    /// se reemplaza este archivo por la carga de un prefab, sin tocar el resto del juego.
+    /// Cómo se ve cada edificio: el dibujo 2D isométrico de Valdoria (Assets/Resources/Valdoria),
+    /// con accesorios en los niveles del medio. Las formas simples con cubos quedan de respaldo
+    /// (si falta un dibujo) y para las piezas 3D chicas (adornos, monedas, carreras).
     /// </summary>
     public static class BuildingVisuals
     {
         /// <summary>
-        /// Crea el cuerpo del edificio. Las medidas están en "casilleros" (1 = un casillero)
-        /// y el padre se escala con el tamaño real.
+        /// Arma el cuerpo de un edificio o decoración con su dibujo de Valdoria (2D isométrico):
+        /// un objeto "Cuerpo" con el "Dibujo" parado mirando a la cámara, apoyado en la punta de abajo del terreno.
+        /// Si falta el dibujo, usa las formas simples de antes.
+        /// </summary>
+        public static Transform CreateDrawing(BuildingDefinition def, string model, int level, Transform parent, float cellSize, out SpriteRenderer drawing)
+        {
+            drawing = null;
+            var sprite = IsoView.Load(def.SpritePath(model, level));
+            if (sprite == null)
+            {
+                var placeholder = Create(def, parent);
+                float fp = def.Size * cellSize;
+                placeholder.localScale = new Vector3(fp, fp, fp);
+                return placeholder;
+            }
+            var body = new GameObject("Cuerpo").transform;
+            body.SetParent(parent, false);
+            int w = def.SizeX, d = def.SizeZ;
+            // Las decoraciones chicas se dibujan un poco más angostas que su casilla, para que respiren
+            float width = IsoView.FootprintWidth(w, d, cellSize) * (def.IsDecoration && w == 1 && d == 1 ? 0.9f : 1f);
+            drawing = IsoView.Billboard("Dibujo", body, sprite, IsoView.AnchorOffset(w, d, cellSize), width);
+            return body;
+        }
+
+        /// <summary>
+        /// Crea el cuerpo del edificio con formas simples (lo que se usaba antes de los dibujos).
+        /// Las medidas están en "casilleros" (1 = un casillero) y el padre se escala con el tamaño real.
         /// </summary>
         public static Transform Create(BuildingDefinition def, Transform parent, Color? paint = null)
         {
@@ -54,6 +79,32 @@ namespace JuegoApp
             return body;
         }
 
+        /// <summary>
+        /// Accesorios chicos compartidos que se suman en los niveles del medio (2-3, 5-6, 8-9), encima del mismo dibujo:
+        /// un farol al subir un nivel y además una bandera al subir dos. Así cada nivel se nota sin dibujar 10 versiones.
+        /// </summary>
+        public static void AddLevelAccessories(BuildingDefinition def, int level, Transform body, float cellSize)
+        {
+            if (def.IsDecoration) return;
+            int extra = level - BuildingDefinition.DrawingTier(level);
+            if (extra <= 0) return;
+            var root = new GameObject("Accesorios").transform;
+            root.SetParent(body, false);
+            int w = def.SizeX, d = def.SizeZ;
+            var front = IsoView.AnchorOffset(w, d, cellSize);
+            float spread = Mathf.Min(w, d) * cellSize * 0.42f;
+            // Un poco hacia la cámara, para que queden delante del dibujo
+            var toCamera = new Vector3(-0.25f, 0, -0.25f) * cellSize;
+            float size = cellSize * 0.32f * Mathf.Min(w, d);
+            var lamp = IsoView.Load("Valdoria/Decoracion/farol-n1");
+            if (lamp != null) IsoView.Billboard("Farol", root, lamp, front + toCamera - IsoView.ScreenRight * spread, size);
+            if (extra >= 2)
+            {
+                var flag = IsoView.Load("Valdoria/Decoracion/bandera-n1");
+                if (flag != null) IsoView.Billboard("Bandera", root, flag, front + toCamera + IsoView.ScreenRight * spread, size);
+            }
+        }
+
         /// <summary>Altura del techo de cada forma (en casilleros), para poner adornos arriba.</summary>
         public static float RoofHeight(PlaceholderShape shape)
         {
@@ -68,11 +119,19 @@ namespace JuegoApp
         }
 
         /// <summary>Etapa 5: adorno de cofre arriba del edificio (boceto con cubos). Solo decora.</summary>
-        public static void AddDecor(BuildingDefinition def, Transform body, SkinDefinition skin)
+        public static void AddDecor(BuildingDefinition def, Transform body, SkinDefinition skin, float cellSize)
         {
             var root = new GameObject("Adorno").transform;
             root.SetParent(body, false);
-            float y = RoofHeight(def.Shape);
+            // Con los dibujos 2D el adorno va delante del edificio, en el piso (en las formas simples, arriba del techo)
+            bool drawing = body.Find("Dibujo") != null;
+            float footprint = Mathf.Min(def.SizeX, def.SizeZ) * cellSize;
+            if (drawing)
+            {
+                root.localPosition = IsoView.AnchorOffset(def.SizeX, def.SizeZ, cellSize) + new Vector3(-0.15f, 0, -0.15f) * footprint;
+                root.localScale = Vector3.one * footprint * 0.6f;
+            }
+            float y = drawing ? 0f : RoofHeight(def.Shape);
             var c = skin.Color;
             var gray = new Color(0.45f, 0.45f, 0.5f);
             switch (skin.Decor)
@@ -136,7 +195,11 @@ namespace JuegoApp
         /// <summary>Pinta todas las piezas de un objeto con un color (para la vista previa verde/roja).</summary>
         public static void TintAll(GameObject root, Color color)
         {
-            foreach (var r in root.GetComponentsInChildren<Renderer>()) r.material.color = color;
+            foreach (var r in root.GetComponentsInChildren<Renderer>())
+            {
+                if (r is SpriteRenderer sr) sr.color = color;
+                else r.material.color = color;
+            }
         }
     }
 }

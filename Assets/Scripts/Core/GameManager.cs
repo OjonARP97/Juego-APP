@@ -12,8 +12,8 @@ namespace JuegoApp
         public static GameManager Instance { get; private set; }
 
         // Ajustes de la ciudad
-        public const int GridWidth = 20;
-        public const int GridHeight = 20;
+        public const int GridWidth = CityMap.Size;   // Mapa de Valdoria: 128 x 128
+        public const int GridHeight = CityMap.Size;
         public const float CellSize = 2f;
         const float AutoSaveSeconds = 10f;
         const double MaxOfflineHours = 8; // Tope de ganancias mientras el juego está cerrado
@@ -44,6 +44,7 @@ namespace JuegoApp
         {
             Debug.Log("[Juego] Iniciando partida");
             var data = SaveSystem.Load();
+            long migrationRefund = MigrateSave(data);
 
             Wallet = new Wallet(data.coins, data.gems);
             Progress = new PlayerProgress(data.playerLevel, data.playerXp);
@@ -71,6 +72,7 @@ namespace JuegoApp
             var cityCam = cam.GetComponent<CityCamera>();
             if (cityCam == null) cityCam = cam.gameObject.AddComponent<CityCamera>();
             cityCam.Init(cam, new Vector2(GridWidth * CellSize * 0.5f, GridHeight * CellSize * 0.5f));
+            cityCam.LookAt(grid.AreaCenter(CityMap.Center - 1, CityMap.Center - 1, 2, 2));
 
             // Controles
             Controller = gameObject.AddComponent<CityController>();
@@ -80,8 +82,11 @@ namespace JuegoApp
             World = new WorldManager(data.world, data.worldRegionId);
             grid.ApplyTheme(World.Current);
 
-            // Edificios guardados (de la ciudad donde estás)
+            // Calles, cercos y edificios guardados (de la ciudad donde estás)
+            grid.LoadStreets(data.roads, data.fences);
             City.LoadBuildings(data.buildings);
+            if (migrationRefund > 0)
+                GameEvents.RaiseToast($"¡Tu ciudad se mudó al mapa nuevo de Valdoria! El kiosco ya no existe: te devolvimos {migrationRefund} monedas");
 
             // Interfaz
             var hud = new GameObject("HUD").AddComponent<HUD>();
@@ -115,6 +120,28 @@ namespace JuegoApp
                 TestMode = true;
                 StartCoroutine(SelfTest.RunRaceTest(this));
             }
+            else if (url.Contains("demo=valdoria"))
+            {
+                // Ciudad de muestra con todos los dibujos de Valdoria (no se guarda)
+                TestMode = true;
+                StartCoroutine(SelfTest.RunValdoriaDemo(this));
+            }
+        }
+
+        /// <summary>
+        /// Partidas viejas (mapa chico de 20 x 20): se pasan al mapa grande de Valdoria.
+        /// Devuelve las monedas que se devolvieron por los kioscos (que ya no existen).
+        /// </summary>
+        static long MigrateSave(SaveData data)
+        {
+            if (data.version >= SaveData.CurrentVersion) return 0;
+            long refund = CityManager.MigrateOldCity(data.buildings);
+            if (data.world != null)
+                foreach (var c in data.world.cities) refund += CityManager.MigrateOldCity(c.buildings);
+            data.coins += refund;
+            data.version = SaveData.CurrentVersion;
+            Debug.Log("[Juego] Partida pasada al mapa de Valdoria");
+            return refund;
         }
 
         void SetupLight()
@@ -167,6 +194,8 @@ namespace JuegoApp
                 world = World.State,
             };
             foreach (var b in City.Buildings) data.buildings.Add(b.ToSave());
+            data.roads = City.Grid.StreetList(StreetKind.Road);
+            data.fences = City.Grid.StreetList(StreetKind.Fence);
             return data;
         }
 

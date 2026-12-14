@@ -17,6 +17,10 @@ namespace JuegoApp
         public string SkinId { get; set; } = "";
         /// <summary>Etapa 5: adorno puesto arriba del edificio. Vacío = ninguno.</summary>
         public string DecorId { get; set; } = "";
+        /// <summary>Modelo elegido (por ejemplo cabaña, iglú o piedra; o el modelo de una decoración).</summary>
+        public string Model { get; private set; } = "";
+        /// <summary>Felicidad del barrio: % extra de monedas por las decoraciones cerca (lo calcula CityManager).</summary>
+        public int HappinessPercent { get; set; }
 
         /// <summary>Interior opcional (restaurante, garage). Null si el edificio no tiene.</summary>
         public IBuildingInterior Interior => GetComponent<IBuildingInterior>();
@@ -25,12 +29,15 @@ namespace JuegoApp
         public event Action<Building> Changed;
 
         Transform body;
+        SpriteRenderer drawing;
         GameObject coinIcon;
-        GameObject selectionMarker;
         float cellSize;
         float bobTime;
+        bool selected;
+        float selectTime;
+        Color baseTint = Color.white;
 
-        public void Init(BuildingDefinition def, int x, int y, float cellSize, int level = 1, double stored = 0)
+        public void Init(BuildingDefinition def, int x, int y, float cellSize, int level = 1, double stored = 0, string model = null)
         {
             Definition = def;
             GridX = x;
@@ -38,29 +45,49 @@ namespace JuegoApp
             this.cellSize = cellSize;
             Level = Mathf.Clamp(level, 1, def.MaxLevel);
             Stored = Math.Max(0, stored);
+            Model = def.HasModels ? def.GetModel(model).Id : "";
             name = $"{def.DisplayName} ({x},{y})";
 
-            float footprint = def.Size * cellSize;
-
-            // Colisionador para poder tocar el edificio
-            var box = gameObject.AddComponent<BoxCollider>();
-            box.size = new Vector3(footprint * 0.95f, footprint * 1.2f, footprint * 0.95f);
-            box.center = new Vector3(0, footprint * 0.6f, 0);
-
-            body = BuildingVisuals.Create(def, transform);
-            ApplyLevelVisual();
+            BuildBody();
 
             // Moneda flotante que avisa que hay para recolectar
             coinIcon = BuildingVisuals.Part(PrimitiveType.Cylinder, transform, Vector3.zero,
                 new Vector3(0.45f, 0.05f, 0.45f) * cellSize, new Color(1f, 0.82f, 0.1f), new Vector3(90, 0, 0));
             coinIcon.name = "IconoMoneda";
             coinIcon.SetActive(false);
+        }
 
-            // Marco que se ve cuando el edificio está seleccionado
-            selectionMarker = BuildingVisuals.Part(PrimitiveType.Cube, transform, new Vector3(0, 0.02f, 0),
-                new Vector3(footprint, 0.04f, footprint), new Color(1f, 0.9f, 0.2f));
-            selectionMarker.name = "Seleccion";
-            selectionMarker.SetActive(false);
+        /// <summary>Arma el dibujo según el nivel, el modelo, la pintura y el adorno.</summary>
+        void BuildBody()
+        {
+            if (body != null) { body.name = "CuerpoViejo"; body.gameObject.SetActive(false); Destroy(body.gameObject); }
+            var old = GetComponent<BoxCollider>();
+            if (old != null) Destroy(old);
+
+            body = BuildingVisuals.CreateDrawing(Definition, Model, Level, transform, cellSize, out drawing);
+            var paint = CosmeticsCatalog.GetSkin(SkinId);
+            baseTint = paint != null ? Color.Lerp(Color.white, paint.Color, 0.35f) : Color.white;
+            if (drawing != null)
+            {
+                drawing.color = baseTint;
+                // Colisionador del tamaño del dibujo, para poder tocarlo
+                var box = drawing.gameObject.AddComponent<BoxCollider>();
+                var b = drawing.sprite.bounds;
+                box.center = b.center;
+                box.size = new Vector3(b.size.x * 0.8f, b.size.y * 0.9f, 0.05f);
+                BuildingVisuals.AddLevelAccessories(Definition, Level, body, cellSize);
+            }
+            else
+            {
+                // Sin dibujo: formas simples de antes, con su pintura
+                if (paint != null) BuildingVisuals.TintAll(body.gameObject, paint.Color);
+                float footprint = Definition.Size * cellSize;
+                var box = gameObject.AddComponent<BoxCollider>();
+                box.size = new Vector3(footprint * 0.95f, footprint * 1.2f, footprint * 0.95f);
+                box.center = new Vector3(0, footprint * 0.6f, 0);
+            }
+            var decor = CosmeticsCatalog.GetSkin(DecorId);
+            if (decor != null) BuildingVisuals.AddDecor(Definition, body, decor, cellSize);
         }
 
         // ---------------- Ingresos ----------------
@@ -71,7 +98,8 @@ namespace JuegoApp
         public long IncomeAtLevel(int level)
         {
             float mult = Interior != null ? Interior.IncomeMultiplier : 1f;
-            return (long)Mathf.Round(Definition.IncomeAtLevel(level) * mult * RegionMultiplier);
+            float happy = 1f + HappinessPercent / 100f;
+            return (long)Mathf.Round(Definition.IncomeAtLevel(level) * mult * RegionMultiplier * happy);
         }
 
         /// <summary>Etapa 6: bonus de ingreso de la provincia o país donde está la ciudad (1 = sin bonus).</summary>
@@ -128,44 +156,45 @@ namespace JuegoApp
         public void LevelUp()
         {
             if (IsMaxLevel) return;
+            int oldTier = BuildingDefinition.DrawingTier(Level);
             Level++;
-            ApplyLevelVisual();
+            BuildBody(); // en los niveles 4, 7 y 10 cambia el dibujo; en los del medio se suman accesorios
+            if (BuildingDefinition.DrawingTier(Level) != oldTier) bobTime = 0;
             Changed?.Invoke(this);
         }
 
-        /// <summary>Vuelve a armar el modelo con la pintura y el adorno elegidos (Etapa 5).</summary>
-        public void RefreshLook()
-        {
-            if (body != null) Destroy(body.gameObject);
-            var paint = CosmeticsCatalog.GetSkin(SkinId);
-            body = BuildingVisuals.Create(Definition, transform, paint != null ? paint.Color : (Color?)null);
-            var decor = CosmeticsCatalog.GetSkin(DecorId);
-            if (decor != null) BuildingVisuals.AddDecor(Definition, body, decor);
-            ApplyLevelVisual();
-        }
-
-        void ApplyLevelVisual()
-        {
-            float footprint = Definition.Size * cellSize;
-            float height = footprint * (1f + 0.08f * (Level - 1));
-            body.localScale = new Vector3(footprint, height, footprint);
-        }
+        /// <summary>Vuelve a armar el dibujo con la pintura y el adorno elegidos (Etapa 5).</summary>
+        public void RefreshLook() => BuildBody();
 
         public void SetSelected(bool selected)
         {
-            if (selectionMarker != null) selectionMarker.SetActive(selected);
+            this.selected = selected;
+            selectTime = 0;
+            if (!selected && drawing != null) drawing.color = baseTint;
         }
+
+        /// <summary>Alto del dibujo (para poner la moneda arriba).</summary>
+        float TopHeight => drawing != null ? IsoView.WorldHeight(drawing) : Definition.Size * cellSize * 1.3f;
 
         void Update()
         {
+            // Seleccionado: el dibujo titila suave en amarillo
+            if (selected && drawing != null)
+            {
+                selectTime += Time.deltaTime;
+                float k = 0.5f + 0.5f * Mathf.Sin(selectTime * 5f);
+                drawing.color = Color.Lerp(baseTint, new Color(1f, 0.95f, 0.55f), 0.25f + 0.35f * k);
+            }
+
             if (coinIcon == null) return;
             bool show = HasCoinsReady;
             if (coinIcon.activeSelf != show) coinIcon.SetActive(show);
             if (!show) return;
 
             bobTime += Time.deltaTime;
-            float top = Definition.Size * cellSize * (1.3f + 0.08f * (Level - 1)) + 0.3f;
-            coinIcon.transform.localPosition = new Vector3(0, top + Mathf.Sin(bobTime * 3f) * 0.15f, 0);
+            Vector3 basePos = drawing != null ? drawing.transform.localPosition : Vector3.zero;
+            float top = TopHeight + 0.4f * cellSize + Mathf.Sin(bobTime * 3f) * 0.15f;
+            coinIcon.transform.localPosition = basePos + IsoView.SpriteUp * top;
             coinIcon.transform.localRotation = Quaternion.Euler(0, bobTime * 120f, 0) * Quaternion.Euler(90, 0, 0);
             BuildingVisuals.SetColor(coinIcon, IsFull ? new Color(1f, 0.55f, 0.1f) : new Color(1f, 0.82f, 0.1f));
         }
@@ -181,6 +210,7 @@ namespace JuegoApp
                 stored = Stored,
                 skinId = SkinId,
                 decorId = DecorId,
+                model = Model,
                 interiorJson = Interior != null ? Interior.SaveState() : "",
             };
         }
