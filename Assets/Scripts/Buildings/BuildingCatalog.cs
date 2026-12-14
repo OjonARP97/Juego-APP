@@ -39,14 +39,14 @@ namespace JuegoApp
             new BuildingDefinition {
                 Id = "casa", DisplayName = "Casa", Art = "casa", Description = "Una casa familiar. Barata y rápida.",
                 Category = BuildingCategory.House, Shape = PlaceholderShape.House,
-                Color = new Color(0.95f, 0.85f, 0.65f), Size = 1, UnlockLevel = 1,
+                Color = new Color(0.95f, 0.85f, 0.65f), Size = 2, UnlockLevel = 1,
                 BuildCost = 50, IncomePerCycle = 5, CycleSeconds = 15, BuildXp = 10,
                 Models = new[] { M("cabana", "Cabaña"), M("iglu", "Iglú"), M("piedra", "Casa de piedra") },
             },
             new BuildingDefinition {
                 Id = "departamentos", DisplayName = "Departamentos", Art = "depto", Description = "Muchos vecinos, buen ingreso.",
                 Category = BuildingCategory.House, Shape = PlaceholderShape.Tower,
-                Color = new Color(0.75f, 0.8f, 0.95f), Size = 1, UnlockLevel = 3,
+                Color = new Color(0.75f, 0.8f, 0.95f), Size = 2, UnlockLevel = 3,
                 BuildCost = 400, IncomePerCycle = 30, CycleSeconds = 30, BuildXp = 40,
                 Models = new[] { M("torre", "Torre"), M("escalonado", "Escalonado"), M("fortaleza", "Fortaleza") },
             },

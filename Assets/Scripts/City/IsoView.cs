@@ -15,8 +15,8 @@ namespace JuegoApp
         /// <summary>Isométrico "verdadero" (35,26 grados): el rombo queda de alto = ancho x 0,577, como los dibujos nuevos de Gemini.</summary>
         public const float TruePitch = 35.264f;
         public const float Yaw = 45f;
-        public static float Pitch { get; private set; } = ClassicPitch;
-        public static Quaternion Rotation { get; private set; } = Quaternion.Euler(ClassicPitch, Yaw, 0);
+        public static float Pitch { get; private set; } = TruePitch;
+        public static Quaternion Rotation { get; private set; } = Quaternion.Euler(TruePitch, Yaw, 0);
 
         /// <summary>Cambia el ángulo de la cámara (los dibujos que se creen después miran con el ángulo nuevo).</summary>
         public static void SetPitch(float pitch)
@@ -38,6 +38,13 @@ namespace JuegoApp
         {
             if (string.IsNullOrEmpty(path)) return null;
             if (cache.TryGetValue(path, out var s)) return s;
+            // Dibujos nuevos (estilo Gemini): si hay uno para este edificio o decoración, se usa ese
+            var gemini = GeminiPath(path);
+            if (gemini != null)
+            {
+                s = Resources.Load<Sprite>(gemini);
+                if (s != null) { cache[path] = s; return s; }
+            }
             s = Resources.Load<Sprite>(path);
             if (s == null)
             {
@@ -48,6 +55,37 @@ namespace JuegoApp
             if (s == null && missing.Add(path)) Debug.LogWarning("[Juego] Falta el dibujo " + path);
             cache[path] = s;
             return s;
+        }
+
+        /// <summary>
+        /// Equivalente en Resources/Gemini de un dibujo viejo de Valdoria. Los edificios nuevos tienen un solo modelo,
+        /// así que "casa-n4-iglu" pasa a "casa-n4".
+        /// </summary>
+        static string GeminiPath(string path)
+        {
+            const string b = "Valdoria/Edificios/", d = "Valdoria/Decoracion/";
+            if (path.StartsWith(d)) return "Gemini/Decoracion/" + path.Substring(d.Length);
+            if (!path.StartsWith(b)) return null;
+            var name = path.Substring(b.Length);
+            int n = name.IndexOf("-n");
+            if (n < 0) return null;
+            int end = name.IndexOf('-', n + 2);
+            return "Gemini/Edificios/" + (end > 0 ? name.Substring(0, end) : name);
+        }
+
+        static Material spriteMaterial;
+
+        /// <summary>Material sin luces (el de los dibujos 2D) con una textura: para pisos planos que se vean con sus colores tal cual.</summary>
+        public static Material UnlitMaterial(Texture tex, Color? color = null)
+        {
+            if (spriteMaterial == null)
+            {
+                var tmp = new GameObject("tmp").AddComponent<SpriteRenderer>();
+                spriteMaterial = tmp.sharedMaterial;
+                tmp.gameObject.SetActive(false);
+                Object.Destroy(tmp.gameObject);
+            }
+            return new Material(spriteMaterial) { mainTexture = tex, color = color ?? Color.white };
         }
 
         /// <summary>

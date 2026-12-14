@@ -40,5 +40,6 @@ namespace JuegoApp
         public string decorId = "";    // Etapa 5: adorno aplicado
         public string model = "";      // Modelo elegido (cabaña, iglú, piedra...; o el de la decoración)
         public string interiorJson = ""; // Etapas 2 y 3: estado del interior
+        public bool flipped;           // Girado (dibujo espejado)
     }
 }

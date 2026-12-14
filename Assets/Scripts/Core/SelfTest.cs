@@ -139,7 +139,7 @@ namespace JuegoApp
             var house = city.Spawn(casa, c - 2, y0 + 1, 1, 0, "iglu");
             city.RecomputeHappiness();
             long before = house.IncomePerCycle * 1000;
-            city.Spawn(BuildingCatalog.Get("plaza"), c - 2, y0 + 2, 1, 0, "n1");
+            city.Spawn(BuildingCatalog.Get("plaza"), c - 2, y0 + 3, 1, 0, "n1"); // la casa ocupa 2 x 2
             city.RecomputeHappiness();
             if (house.HappinessPercent <= 0 || house.IncomePerCycle * 1000 <= before) Debug.LogError("[Prueba] La plaza no sumó felicidad a la casa");
             Debug.Log($"[Juego] Prueba: casa con felicidad +{house.HappinessPercent}%");
@@ -204,12 +204,12 @@ namespace JuegoApp
             string[] houses = { "cabana", "iglu", "piedra" };
             for (int i = 0; i < 3; i++)
                 for (int j = 0; j < 4; j++)
-                    Put("casa", c - 14 + j, c - 14 + i * 2, lv[j], houses[i]);
+                    Put("casa", c - 14 + j * 2, c - 14 + i * 2, lv[j], houses[i]);
             // Manzana 2: departamentos
             string[] deptos = { "torre", "escalonado", "fortaleza" };
             for (int i = 0; i < 3; i++)
                 for (int j = 0; j < 4; j++)
-                    Put("departamentos", c - 7 + j, c - 14 + i * 2, lv[j], deptos[i]);
+                    Put("departamentos", c - 7 + j * 2, c - 14 + i * 2, lv[j], deptos[i]);
             for (int i = 0; i < 3; i++)
             {
                 Put("pino", c - 10, c - 14 + i * 2, 1, new[] { "n3", "n6", "n10" }[i]);

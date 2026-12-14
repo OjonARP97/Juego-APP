@@ -32,7 +32,8 @@ namespace JuegoApp
         // Panel de edificio
         GameObject infoPanel;
         Text infoTitle, infoBody;
-        Button upgradeBtn, collectBtn, interiorBtn, styleBtn;
+        Button upgradeBtn, collectBtn, interiorBtn, styleBtn, rotateBtn, demolishBtn;
+        Building demolishArmed; // primer toque en Demoler: pide confirmar
 
         // Barra de construcción
         GameObject placeBar;
@@ -224,7 +225,7 @@ namespace JuegoApp
         void BuildInfoPanel(Transform root)
         {
             var panel = UIFactory.Panel("PanelEdificio", root, UIFactory.PanelColor);
-            panel.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(600, 300));
+            panel.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(760, 300));
 
             infoTitle = UIFactory.Label("Titulo", panel.transform, "", 28, UIFactory.Gold);
             infoTitle.rectTransform.Place(new Vector2(0, 1), new Vector2(20, -10), new Vector2(500, 38));
@@ -236,12 +237,14 @@ namespace JuegoApp
             ((RectTransform)close.transform).Place(new Vector2(1, 1), new Vector2(-10, -10), new Vector2(44, 40));
 
             var row = UIFactory.Rect("Botones", panel.transform);
-            row.Place(new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(570, 64));
+            row.Place(new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(730, 64));
             UIFactory.Horizontal(row.gameObject, 10, 0).childForceExpandWidth = true;
             upgradeBtn = UIFactory.Button("Mejorar", row, "Mejorar", UIFactory.GreenColor, OnUpgrade, 20);
             collectBtn = UIFactory.Button("Recolectar", row, "Recolectar", UIFactory.ButtonColor, OnCollect, 20);
             interiorBtn = UIFactory.Button("Interior", row, "Entrar", UIFactory.DisabledColor, OnInterior, 20);
             styleBtn = UIFactory.Button("Estilo", row, "Estilo", new Color(0.6f, 0.35f, 0.9f), OnStyle, 20); // Etapa 5: skins
+            rotateBtn = UIFactory.Button("Girar", row, "Girar", new Color(0.2f, 0.6f, 0.65f), OnRotate, 20);
+            demolishBtn = UIFactory.Button("Demoler", row, "Demoler", UIFactory.RedColor, OnDemolish, 20);
 
             infoPanel = panel.gameObject;
         }
@@ -417,6 +420,29 @@ namespace JuegoApp
             else GameEvents.RaiseToast("Este edificio no tiene interior");
         }
 
+        void OnRotate()
+        {
+            var b = controller.Selected;
+            if (b == null) return;
+            if (!b.CanRotate) { GameEvents.RaiseToast("Este no se puede girar"); return; }
+            b.Rotate();
+        }
+
+        void OnDemolish()
+        {
+            var b = controller.Selected;
+            if (b == null) return;
+            if (demolishArmed != b)
+            {
+                demolishArmed = b;
+                UIFactory.SetButtonText(demolishBtn, "¿Seguro?\nTocá otra vez");
+                return;
+            }
+            demolishArmed = null;
+            controller.Select(null);
+            city.TryDemolish(b);
+        }
+
         static readonly Color MissionsColor = new Color(0.6f, 0.35f, 0.9f);
         static readonly Color MapColor = new Color(0.15f, 0.6f, 0.6f);
         static readonly Color StreetColor = new Color(0.45f, 0.47f, 0.55f);
@@ -524,6 +550,9 @@ namespace JuegoApp
             if (b == null) return;
             var d = b.Definition;
             styleBtn.gameObject.SetActive(!d.IsDecoration);
+            demolishBtn.gameObject.SetActive(!d.IsDecoration);
+            rotateBtn.interactable = b.CanRotate;
+            if (demolishArmed != b) { demolishArmed = null; UIFactory.SetButtonText(demolishBtn, "Demoler"); }
             if (d.IsDecoration)
             {
                 infoTitle.text = d.DisplayName;

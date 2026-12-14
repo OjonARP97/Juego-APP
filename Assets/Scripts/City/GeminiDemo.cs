@@ -145,32 +145,23 @@ namespace JuegoApp
 
             void BuildLots()
             {
-                // Todos los edificios aparecen al menos una vez; el resto son casas y departamentos
-                var specials = new List<string> { "super", "resto", "taller", "fabrica", "garage", "armeria", "banco", "espionaje", "super", "resto" };
-                var parks = new List<string> { "plaza", "parque", "fuente", "futbol", "basquet", "estanque" };
+                // Barrio de casas como el boceto elegido: casas y departamentos, lotes con nieve y árboles,
+                // y algunos edificios especiales y parques para verlos con el estilo nuevo
+                var specials = new List<string> { "super", "resto", "armeria", "banco", "garage" };
+                var parks = new List<string> { "plaza-n10", "fuente-n10", "basquet-n9" };
                 string[] levels = { "n1", "n4", "n7", "n10" };
                 string[] homes = { "casa", "casa", "casa", "depto" };
                 var lots = new List<Vector2Int>();
                 foreach (int i in Lots) foreach (int j in Lots) lots.Add(new Vector2Int(i, j));
-                // Mezclar el orden para repartir los especiales
                 for (int k = lots.Count - 1; k > 0; k--) { int r = rnd.Next(k + 1); (lots[k], lots[r]) = (lots[r], lots[k]); }
 
-                int idx = 0;
-                foreach (var lot in lots)
+                for (int idx = 0; idx < lots.Count; idx++)
                 {
-                    idx++;
-                    if (specials.Count > 0 && idx % 4 == 0)
-                    {
-                        string s = specials[0]; specials.RemoveAt(0);
-                        OnLot($"Edificios/{s}-{Pick(levels)}", lot.x, lot.y, 2, rnd.Next(3) == 0);
-                    }
-                    else if (parks.Count > 0 && idx % 7 == 3)
-                    {
-                        string p = parks[0]; parks.RemoveAt(0);
-                        OnLot("Decoracion/" + p, lot.x, lot.y, 2);
-                    }
-                    else if (idx % 9 == 5) Garden(lot.x, lot.y);
-                    else OnLot($"Edificios/{Pick(homes)}-{Pick(levels)}", lot.x, lot.y, 2, rnd.Next(3) == 0);
+                    var lot = lots[idx];
+                    if (idx < specials.Count) OnLot($"Edificios/{specials[idx]}-{Pick(levels)}", lot.x, lot.y, 2, rnd.Next(3) == 0);
+                    else if (idx < specials.Count + parks.Count) OnLot("Decoracion/" + parks[idx - specials.Count], lot.x, lot.y, 2);
+                    else if (rnd.NextDouble() < 0.3) Garden(lot.x, lot.y);
+                    else OnLot($"Edificios/{Pick(homes)}-{Pick(levels)}", lot.x, lot.y, 2, rnd.Next(2) == 0);
                 }
             }
 
@@ -180,7 +171,7 @@ namespace JuegoApp
                 string[] trees = { "pino-grande", "pino-medio", "arbol-naranja", "arbol-pelado", "pino-chico" };
                 for (int k = 0; k < 3; k++)
                     Prop(Pick(trees), Cell(i + Rand(-0.2f, 1.2f), j + Rand(-0.2f, 1.2f)), Rand(0.85f, 1.1f), rnd.Next(2) == 0);
-                OnLot("Decoracion/" + Pick(new[] { "cantero", "bandera", "estatua", "parrilla" }), i + rnd.Next(2), j, 1);
+                OnLot("Decoracion/" + Pick(new[] { "cantero-n8", "bandera-n10", "estatua-n10", "parrilla-n9" }), i + rnd.Next(2), j, 1);
                 Prop("banco", Cell(i + 0.5f, j - 0.3f), 0.9f);
             }
 

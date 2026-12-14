@@ -212,6 +212,7 @@ namespace JuegoApp
                 var b = Spawn(def, x, y, bs.level, bs.stored, bs.model);
                 b.SkinId = bs.skinId ?? "";
                 b.DecorId = bs.decorId ?? "";
+                b.Flipped = bs.flipped;
                 b.RefreshLook();
                 if (b.Interior != null && !string.IsNullOrEmpty(bs.interiorJson)) b.Interior.LoadState(bs.interiorJson);
             }
@@ -237,6 +238,26 @@ namespace JuegoApp
                 if (bs.defId == "banco_central") { bs.x = CityMap.BankZone.x + 3; bs.y = CityMap.BankZone.y + 3; }
             }
             return refund;
+        }
+
+        /// <summary>
+        /// Demuele un edificio: se saca del mapa y se devuelve la mitad de lo que costó construirlo
+        /// (y lo que tenía juntado sin recolectar). Lo de adentro (interior) se pierde.
+        /// </summary>
+        public bool TryDemolish(Building b)
+        {
+            if (b == null) return false;
+            if (b.Definition.IsDecoration) return TryRemoveDecoration(b);
+            long refund = b.Definition.BuildCost / 2 + b.CollectableAmount;
+            buildings.Remove(b);
+            Grid.Free(b.GridX, b.GridY, b.Definition.SizeX, b.Definition.SizeZ);
+            b.gameObject.SetActive(false);
+            Destroy(b.gameObject);
+            if (refund > 0) Wallet.Add(CurrencyType.Coins, refund);
+            RecomputeHappiness();
+            GameEvents.RaiseToast($"{b.Definition.DisplayName} demolido. +{refund} monedas");
+            GameEvents.RaiseCityChanged();
+            return true;
         }
 
         /// <summary>Saca una decoración (se devuelve la mitad de lo que costó).</summary>

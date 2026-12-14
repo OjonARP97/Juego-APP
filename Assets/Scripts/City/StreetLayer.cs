@@ -66,7 +66,7 @@ namespace JuegoApp
             int key = y * grid.Width + x;
             if (objs.TryGetValue(key, out var old) && old != null)
             {
-                if (old.GetComponentInChildren<TrafficLight>() != null) TrafficLightCount--;
+                if (old.GetComponentInChildren<TrafficLight>() != null || old.GetComponentInChildren<TrafficMark>() != null) TrafficLightCount--;
                 old.SetActive(false);
                 Destroy(old);
             }
@@ -86,8 +86,58 @@ namespace JuegoApp
 
         // ---------------- Calles ----------------
 
+        /// <summary>
+        /// Baldosa de calle del estilo nuevo (Gemini) según hacia dónde sigue. Las baldosas vienen en una sola
+        /// orientación y se espejan: E = +x (arriba a la derecha en la pantalla), N = +z (arriba a la izquierda),
+        /// O = -x (abajo a la izquierda), S = -z (abajo a la derecha).
+        /// </summary>
+        static bool GeminiTile(int mask, out string tile, out bool flipX, out bool flipY)
+        {
+            flipX = flipY = false;
+            switch (mask)
+            {
+                case E | W: case E: case W: case 0: tile = "calle-veredas"; return true;
+                case N | S: case N: case S: tile = "calle-veredas"; flipX = true; return true;
+                case W | S: tile = "curva"; return true;
+                case N | E: tile = "curva"; flipY = true; return true;
+                case N | W | S: tile = "calle-t"; return true;
+                case E | W | S: tile = "calle-t"; flipX = true; return true;
+                case N | E | W: tile = "calle-t"; flipY = true; return true;
+                case N | E | S: tile = "calle-t"; flipX = flipY = true; return true;
+                default: tile = "cruce"; return true; // cruce de 4, y las curvas que no salen espejando
+            }
+        }
+
         void BuildRoad(Transform root, int mask)
         {
+            if (GeminiTile(mask, out var tileName, out bool fx, out bool fy))
+            {
+                var sprite = IsoView.Load("Gemini/Piso/" + tileName);
+                if (sprite != null)
+                {
+                    // El dibujo se apoya en la punta de abajo del rombo; espejado de arriba a abajo, en la de arriba
+                    var center = new Vector3(0.5f, 0, 0.5f) * cs;
+                    var anchor = IsoView.AnchorOffset(1, 1, cs);
+                    var sr = IsoView.Billboard("Baldosa", root, sprite, center + (fy ? -anchor : anchor), IsoView.FootprintWidth(1, 1, cs) * 1.012f);
+                    sr.flipX = fx;
+                    sr.flipY = fy;
+                    sr.sortingOrder = -100;
+                    if (Count(mask) >= 3)
+                    {
+                        // El cruce de 4 ya trae semáforos dibujados; en los de 3 se agrega uno en la esquina
+                        if (mask != (E | N | W | S))
+                        {
+                            var light = IsoView.Load("Gemini/Props/semaforo");
+                            if (light != null)
+                                IsoView.Billboard("Semaforo", root, light, new Vector3(0.12f, 0, 0.12f) * cs,
+                                    light.rect.width / 0.75f / 512f * IsoView.FootprintWidth(1, 1, cs) * 0.5f);
+                        }
+                        root.gameObject.AddComponent<TrafficMark>();
+                        TrafficLightCount++;
+                    }
+                    return;
+                }
+            }
             if (roadMats[mask] == null) roadMats[mask] = IsoView.NewMaterial(Color.white, RoadTexture(mask));
             var tile = IsoView.FlatRect("Asfalto", root, 0, 0, cs, cs, 0.02f, roadMats[mask]);
             tile.GetComponent<MeshRenderer>().receiveShadows = true;
@@ -182,6 +232,17 @@ namespace JuegoApp
 
         void BuildFence(Transform root, int mask)
         {
+            var fence = IsoView.Load("Gemini/Props/cerco-tablas");
+            if (fence != null)
+            {
+                // Cerco de tablas nevado: a lo largo de x (espejado) o de z
+                float width = IsoView.FootprintWidth(1, 1, cs) * 0.62f;
+                var center = new Vector3(0.5f, 0, 0.5f) * cs;
+                bool alongX = (mask & (E | W)) != 0, alongZ = (mask & (N | S)) != 0;
+                if (alongX) IsoView.Billboard("Cerco", root, fence, center, width).flipX = true;
+                if (alongZ || !alongX) IsoView.Billboard("Cerco", root, fence, center, width);
+                return;
+            }
             var c = new Vector3(0.5f, 0, 0.5f) * cs;
             float postH = 0.5f * cs;
             Piece(PrimitiveType.Cube, root, c + Vector3.up * postH * 0.5f, new Vector3(0.12f * cs, postH, 0.12f * cs), wood);
@@ -213,6 +274,9 @@ namespace JuegoApp
             return go;
         }
     }
+
+    /// <summary>Marca una esquina con semáforo (en el estilo nuevo el semáforo es parte del dibujo).</summary>
+    public class TrafficMark : MonoBehaviour { }
 
     /// <summary>Semáforo: rojo, verde y amarillo, cada uno a su tiempo.</summary>
     public class TrafficLight : MonoBehaviour
