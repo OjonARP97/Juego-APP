@@ -72,7 +72,9 @@ namespace JuegoApp
             var cityCam = cam.GetComponent<CityCamera>();
             if (cityCam == null) cityCam = cam.gameObject.AddComponent<CityCamera>();
             cityCam.Init(cam, new Vector2(GridWidth * CellSize * 0.5f, GridHeight * CellSize * 0.5f));
-            cityCam.LookAt(grid.AreaCenter(CityMap.Center, CityMap.Center + 1, 2, 2));
+            cityCam.SetScreenBounds(Landscape.ScreenBounds(CellSize));
+            // Arranca un poco más arriba del pueblo para que se vean el río, el tren y la fortaleza
+            cityCam.LookAt(grid.AreaCenter(CityMap.Center + 6, CityMap.Center + 6, 2, 2));
 
             // Controles
             Controller = gameObject.AddComponent<CityController>();
@@ -120,6 +122,15 @@ namespace JuegoApp
 
             // Prueba automática de la versión web (la usa GitHub antes de publicar)
             var url = Application.absoluteURL ?? "";
+            // "?zoom=30": arranca con la cámara más lejos (para ver toda la pintura del paisaje)
+            int zi = url.IndexOf("zoom=");
+            if (zi >= 0)
+            {
+                string num = "";
+                for (int k = zi + 5; k < url.Length && char.IsDigit(url[k]); k++) num += url[k];
+                var zc = Camera.main != null ? Camera.main.GetComponent<CityCamera>() : null;
+                if (zc != null && int.TryParse(num, out int z)) zc.SetZoom(z);
+            }
             if (url.Contains("prueba=carrera"))
             {
                 TestMode = true;

@@ -51,7 +51,7 @@ namespace JuegoApp
                     int cx = x + i, cy = y + j;
                     if (!Grid.InBounds(cx, cy)) { reason = "Fuera del mapa"; return false; }
                     bool inBankZone = CityMap.IsBankZone(cx, cy);
-                    if (bank && !inBankZone) { reason = "El Banco Central va en su zona aparte (la punta de abajo del mapa)"; return false; }
+                    if (bank && !inBankZone) { reason = "El Banco Central va dentro de la fortaleza"; return false; }
                     if (!bank && inBankZone) { reason = "Esa zona es solo para el Banco Central"; return false; }
                     if (!bank)
                     {

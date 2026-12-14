@@ -27,6 +27,13 @@ namespace JuegoApp.EditorTools
             importer.textureCompression = TextureImporterCompression.Compressed;
             importer.crunchedCompression = true;
             importer.compressionQuality = 60;
+            if (path.Contains("/Gemini/Fondo/"))
+            {
+                // El fondo pintado es grande y se ve de cerca: sin achicar y con buena calidad
+                importer.maxTextureSize = 4096;
+                importer.crunchedCompression = false;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+            }
 
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
