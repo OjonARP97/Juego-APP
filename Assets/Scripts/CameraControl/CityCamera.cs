@@ -19,6 +19,17 @@ namespace JuegoApp
 
         public float ZoomSize => size;
 
+        Rect screenBounds;     // La pintura de fondo, en coordenadas de pantalla (ver Landscape.ScreenBounds)
+        bool hasScreenBounds;
+
+        /// <summary>La cámara no se sale de la pintura de fondo (ni al moverse ni al alejarse).</summary>
+        public void SetScreenBounds(Rect bounds)
+        {
+            screenBounds = bounds;
+            hasScreenBounds = true;
+            Apply();
+        }
+
         public void Init(Camera cam, Vector2 halfSize)
         {
             Cam = cam;
@@ -99,9 +110,28 @@ namespace JuegoApp
         void Apply()
         {
             // Se puede ir un poco más allá del borde para ver el paisaje (río, montañas, tren)
-            target.x = Mathf.Clamp(target.x, -limits.x * 1.15f, limits.x * 1.15f);
-            target.z = Mathf.Clamp(target.z, -limits.y * 1.15f, limits.y * 1.15f);
             target.y = 0;
+            if (hasScreenBounds && Cam != null)
+            {
+                // Zoom máximo: que la vista no sea más grande que la pintura
+                float aspect = Mathf.Max(0.3f, Cam.aspect);
+                size = Mathf.Min(size, screenBounds.height * 0.5f, screenBounds.width * 0.5f / aspect);
+                // Posición en pantalla del punto que mira la cámara, encerrada dentro de la pintura
+                Vector3 right = IsoView.ScreenRight;
+                Vector3 up = IsoView.Rotation * Vector3.up;
+                float u = Vector3.Dot(target, right), v = Vector3.Dot(target, up);
+                float hw = size * aspect, hh = size;
+                u = Mathf.Clamp(u, screenBounds.xMin + hw, screenBounds.xMax - hw);
+                v = Mathf.Clamp(v, screenBounds.yMin + hh, screenBounds.yMax - hh);
+                // Volver al suelo: (1,0,1)/√2 no se mueve en u y sube sin(pitch) en v
+                Vector3 g = new Vector3(1, 0, 1).normalized / Mathf.Sin(IsoView.Pitch * Mathf.Deg2Rad);
+                target = right * u + g * v;
+            }
+            else
+            {
+                target.x = Mathf.Clamp(target.x, -limits.x * 1.15f, limits.x * 1.15f);
+                target.z = Mathf.Clamp(target.z, -limits.y * 1.15f, limits.y * 1.15f);
+            }
             transform.rotation = IsoView.Rotation;
             transform.position = target - IsoView.Rotation * Vector3.forward * Distance;
             if (Cam != null) Cam.orthographicSize = size;

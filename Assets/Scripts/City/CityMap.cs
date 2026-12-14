@@ -9,7 +9,7 @@ namespace JuegoApp
     /// - Alrededor hay un borde de paisaje fijo donde no se construye: río congelado con puentes (arriba a la izquierda),
     ///   montañas nevadas con cascada (arriba a la derecha), vía de tren con estación (abajo a la izquierda),
     ///   ruta principal y molinos (abajo a la derecha).
-    /// - El Banco Central va en su zona aparte, en la punta de abajo.
+    /// - El Banco Central va en su zona aparte, dentro de la fortaleza (arriba a la izquierda).
     /// La casilla (0,0) es la punta de abajo (la más cercana a la cámara). En pantalla, x crece hacia
     /// arriba a la derecha e y crece hacia arriba a la izquierda.
     /// </summary>
@@ -26,29 +26,56 @@ namespace JuegoApp
         public static int BuildMin => Center - RingHalf[RingHalf.Length - 1];
         public static int BuildMax => Center + RingHalf[RingHalf.Length - 1]; // exclusivo
 
-        /// <summary>Zona aparte del Banco Central (8 x 8 casillas en la punta de abajo).</summary>
-        public static readonly RectInt BankZone = new RectInt(3, 3, 8, 8);
+        /// <summary>Zona aparte del Banco Central (8 x 8 casillas dentro de la fortaleza pintada).</summary>
+        public static readonly RectInt BankZone = new RectInt(69, 104, 8, 8);
 
-        // Paisaje fijo (en casillas). Cerca del pueblo, como en la imagen de referencia de Toto:
-        // río congelado arriba a la izquierda, montañas detrás, vía del tren abajo a la derecha.
-        public const int RiverMinY = Center + 11, RiverMaxY = Center + 14;   // río (con sus orillas), a lo largo de x
-        public static readonly int[] BridgeX = { Center - 6, Center + 8 };  // puentes de piedra
-        public const int MountainMinY = Center + 22;                        // detrás del río: montañas y bosque
-        public const int MountainMinX = 118;                                // y en el borde de arriba a la derecha
-        public const int RailMinY = Center - 14, RailMaxY = Center - 11;    // vía del tren (deja libre el mapa viejo de 20 x 20)
-        public static readonly Vector2Int[] Windmills = { new Vector2Int(Center - 12, Center - 19), new Vector2Int(Center + 10, Center - 19) };
-        public const int HighwayX = 92, HighwayWidth = 3;                   // ruta principal que entra por abajo a la derecha
+        /// <summary>Ruta de la demo de Valdoria (?demo=valdoria).</summary>
+        public const int HighwayX = 92;
 
-        /// <summary>¿Hay paisaje fijo en esta casilla (río, montañas, vía, molinos)? Ahí no se construye nunca.</summary>
-        public static bool IsScenery(int x, int y)
+        // ---------------- Fondo pintado (imagen de Gemini de Toto) ----------------
+        // El paisaje (montañas, bosque, río con puentes, tren y la fortaleza del banco) es UNA sola pintura.
+        // Se construye solo sobre la planicie nevada del medio. La casilla (Center, Center) cae en el punto
+        // (AnchorU, AnchorV) de la imagen y cada casilla mide CellU de ancho (en fracción del ancho de la imagen).
+        public const string BackgroundPath = "Gemini/Fondo/mapa-valdoria";
+        public const float ImageAspect = 2720f / 1530f;
+        public const float AnchorU = 0.5f, AnchorV = 760f / 1125f; // (0,0) = arriba a la izquierda
+        public const float CellU = 30f / 2000f;                       // ancho de una casilla en la imagen
+
+        /// <summary>Borde de la planicie donde se puede construir (en fracción de la imagen, arriba a la izquierda = 0,0).</summary>
+        static readonly Vector2[] Plain = Px(
+            300, 470, 470, 430, 640, 360, 880, 300, 1000, 320, 1100, 400, 1250, 460, 1420, 550, 1600, 650,
+            1800, 720, 1960, 800, 1960, 950, 1700, 1010, 1400, 1070, 800, 1060, 560, 1060, 200, 1040,
+            180, 880, 200, 760, 180, 600, 220, 520);
+
+        static Vector2[] Px(params float[] v)
         {
-            if (y >= RiverMinY && y <= RiverMaxY) return true;
-            if (y >= MountainMinY || x >= MountainMinX) return true;
-            if (y >= RailMinY && y <= RailMaxY) return true;
-            foreach (var w in Windmills)
-                if (x >= w.x - 1 && x <= w.x + 3 && y >= w.y - 1 && y <= w.y + 3) return true;
-            return false;
+            var r = new Vector2[v.Length / 2];
+            for (int i = 0; i < r.Length; i++) r[i] = new Vector2(v[2 * i] / 2000f, v[2 * i + 1] / 1125f);
+            return r;
         }
+
+        /// <summary>Punto de la imagen (fracción, arriba a la izquierda = 0,0) de un punto de la grilla (con decimales).</summary>
+        public static Vector2 ImagePoint(float gx, float gy)
+        {
+            float half = CellU * 0.5f;
+            float u = AnchorU + half * ((gx - Center) - (gy - Center));
+            float v = AnchorV - half * Mathf.Sin(IsoView.Pitch * Mathf.Deg2Rad) * ((gx - Center) + (gy - Center)) * ImageAspect;
+            return new Vector2(u, v);
+        }
+
+        static bool InPolygon(Vector2[] poly, Vector2 p)
+        {
+            bool c = false;
+            for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+            {
+                var a = poly[i]; var b = poly[j];
+                if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c;
+            }
+            return c;
+        }
+
+        /// <summary>¿Hay paisaje fijo en esta casilla (río, bosque, montañas, fortaleza)? Ahí no se construye nunca.</summary>
+        public static bool IsScenery(int x, int y) => !InPolygon(Plain, ImagePoint(x + 0.5f, y + 0.5f));
 
         /// <summary>Nivel del jugador que abre esta casilla. -1 = paisaje fijo (no se construye nunca).</summary>
         public static int UnlockLevelAt(int x, int y)
