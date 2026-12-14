@@ -37,6 +37,7 @@ namespace JuegoApp
             landscape = new GameObject("Paisaje").AddComponent<Landscape>();
             landscape.transform.SetParent(transform, false);
             landscape.Build(this, 1234);
+            gameObject.AddComponent<Traffic>().Init(this);
             streetLayer = new GameObject("Calles").AddComponent<StreetLayer>();
             streetLayer.transform.SetParent(transform, false);
             streetLayer.Init(this);
@@ -101,11 +102,15 @@ namespace JuegoApp
         public StreetKind StreetAt(int x, int y) => InBounds(x, y) ? streets[x, y] : StreetKind.None;
 
         /// <summary>Pone o saca una calle o un cerco. Devuelve true si cambió algo.</summary>
+        /// <summary>Cambia cada vez que se pone o se saca una calle (el tránsito se vuelve a armar).</summary>
+        public int StreetVersion { get; private set; }
+
         public bool SetStreet(int x, int y, StreetKind kind)
         {
             if (!InBounds(x, y) || streets[x, y] == kind) return false;
             if (kind != StreetKind.None && cells[x, y] != null) return false;
             streets[x, y] = kind;
+            StreetVersion++;
             streetLayer.RefreshAround(x, y);
             return true;
         }
@@ -132,12 +137,14 @@ namespace JuegoApp
             }
             Apply(roads, StreetKind.Road);
             Apply(fences, StreetKind.Fence);
+            StreetVersion++;
             streetLayer.RefreshAll();
         }
 
         public void ClearStreets()
         {
             System.Array.Clear(streets, 0, streets.Length);
+            StreetVersion++;
             streetLayer.RefreshAll();
         }
 

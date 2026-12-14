@@ -31,12 +31,12 @@ namespace JuegoApp
 
         // Paisaje fijo (en casillas). Cerca del pueblo, como en la imagen de referencia de Toto:
         // río congelado arriba a la izquierda, montañas detrás, vía del tren abajo a la derecha.
-        public const int RiverMinY = Center + 18, RiverMaxY = Center + 21;   // río (con sus orillas), a lo largo de x
-        public static readonly int[] BridgeX = { Center - 10, Center + 8 };  // puentes de piedra
-        public const int MountainMinY = Center + 24;                        // detrás del río: montañas y bosque
+        public const int RiverMinY = Center + 11, RiverMaxY = Center + 14;   // río (con sus orillas), a lo largo de x
+        public static readonly int[] BridgeX = { Center - 6, Center + 8 };  // puentes de piedra
+        public const int MountainMinY = Center + 22;                        // detrás del río: montañas y bosque
         public const int MountainMinX = 118;                                // y en el borde de arriba a la derecha
-        public const int RailMinY = Center - 23, RailMaxY = Center - 20;    // vía del tren, a lo largo de x
-        public static readonly Vector2Int[] Windmills = { new Vector2Int(Center - 14, Center - 27), new Vector2Int(Center + 12, Center - 27) };
+        public const int RailMinY = Center - 13, RailMaxY = Center - 10;    // vía del tren, a lo largo de x
+        public static readonly Vector2Int[] Windmills = { new Vector2Int(Center - 12, Center - 18), new Vector2Int(Center + 10, Center - 18) };
         public const int HighwayX = 92, HighwayWidth = 3;                   // ruta principal que entra por abajo a la derecha
 
         /// <summary>¿Hay paisaje fijo en esta casilla (río, montañas, vía, molinos)? Ahí no se construye nunca.</summary>

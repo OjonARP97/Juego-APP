@@ -72,7 +72,7 @@ namespace JuegoApp
             var cityCam = cam.GetComponent<CityCamera>();
             if (cityCam == null) cityCam = cam.gameObject.AddComponent<CityCamera>();
             cityCam.Init(cam, new Vector2(GridWidth * CellSize * 0.5f, GridHeight * CellSize * 0.5f));
-            cityCam.LookAt(grid.AreaCenter(CityMap.Center - 1, CityMap.Center - 1, 2, 2));
+            cityCam.LookAt(grid.AreaCenter(CityMap.Center, CityMap.Center + 1, 2, 2));
 
             // Controles
             Controller = gameObject.AddComponent<CityController>();
