@@ -121,6 +121,15 @@ namespace JuegoApp
 
             // Prueba automática de la versión web (la usa GitHub antes de publicar)
             var url = Application.absoluteURL ?? "";
+            // "?zoom=30": arranca con la cámara más lejos (para ver toda la pintura del paisaje)
+            int zi = url.IndexOf("zoom=");
+            if (zi >= 0)
+            {
+                string num = "";
+                for (int k = zi + 5; k < url.Length && char.IsDigit(url[k]); k++) num += url[k];
+                var zc = Camera.main != null ? Camera.main.GetComponent<CityCamera>() : null;
+                if (zc != null && int.TryParse(num, out int z)) zc.SetZoom(z);
+            }
             if (url.Contains("prueba=carrera"))
             {
                 TestMode = true;
