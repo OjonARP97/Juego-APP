@@ -241,6 +241,38 @@ namespace JuegoApp
         }
 
         /// <summary>
+        /// Partida nueva: el pueblo no arranca vacío. Hay una calle principal con cruce, unas casitas,
+        /// una plaza con fuente, árboles y faroles alrededor del centro, para que se vea vivo desde el primer momento.
+        /// </summary>
+        public void BuildStarterVillage()
+        {
+            int c = CityMap.Center;
+            for (int k = c - 12; k <= c + 11; k++)
+            {
+                SetStreet(k, c, StreetKind.Road);
+                SetStreet(c, k, StreetKind.Road);
+            }
+            for (int k = c - 12; k <= c - 1; k++) SetStreet(k, c + 7, StreetKind.Road);
+            for (int k = c + 1; k <= c + 11; k++) SetStreet(c + 7, k, StreetKind.Road);
+
+            void Put(string id, int x, int y, string model = null)
+            {
+                var def = BuildingCatalog.Get(id);
+                if (def != null && CanPlace(def, x, y)) Spawn(def, x, y, 1, 0, model);
+            }
+            // Casas a los dos lados de la calle
+            Put("casa", c - 3, c + 1); Put("casa", c - 6, c + 1); Put("casa", c - 3, c - 3); Put("casa", c + 1, c - 3);
+            Put("casa", c + 1, c + 1); Put("casa", c + 4, c - 3); Put("casa", c - 9, c + 1);
+            // Plaza con fuente, árboles y faroles
+            Put("plaza", c + 2, c + 3, "n1"); Put("fuente", c + 4, c + 1, "n2");
+            Put("pino", c - 1, c + 2, "n1"); Put("naranjo", c - 1, c - 2, "n1"); Put("pino", c + 5, c + 4, "n1");
+            Put("farol", c - 1, c + 1, "n1"); Put("farol", c + 1, c - 1, "n1"); Put("farol", c - 1, c - 1, "n1");
+            Put("frondoso", c - 4, c + 4, "n1"); Put("cantero", c - 7, c + 4, "n1"); Put("pino", c + 2, c - 5, "n1");
+            RecomputeHappiness();
+            GameEvents.RaiseCityChanged();
+        }
+
+        /// <summary>
         /// Muda un edificio a (x,y): su terreno viejo ya tiene que estar libre (CityController.StartMove).
         /// Guarda todo lo demás (nivel, monedas juntadas, interior).
         /// </summary>

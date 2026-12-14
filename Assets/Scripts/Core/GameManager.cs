@@ -85,6 +85,11 @@ namespace JuegoApp
             // Calles, cercos y edificios guardados (de la ciudad donde estás)
             grid.LoadStreets(data.roads, data.fences);
             City.LoadBuildings(data.buildings);
+            // Partida nueva: el pueblo arranca con unas casas, calles y una plaza (no vacío)
+            if (data.lastSaveUtcTicks == 0 && (data.buildings == null || data.buildings.Count == 0) &&
+                (data.roads == null || data.roads.Count == 0) &&
+                !(Application.absoluteURL ?? "").Contains("prueba=") && !(Application.absoluteURL ?? "").Contains("demo="))
+                City.BuildStarterVillage();
             if (migrationRefund > 0)
                 GameEvents.RaiseToast($"¡Tu ciudad se mudó al mapa nuevo de Valdoria! El kiosco ya no existe: te devolvimos {migrationRefund} monedas");
 

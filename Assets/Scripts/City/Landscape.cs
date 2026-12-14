@@ -177,7 +177,7 @@ namespace JuegoApp
                     var sprite = sprites[(int)((hash >> 16) % (uint)sprites.Count)];
                     float jx = ((hash >> 4) & 0xFF) / 255f * 0.6f + 0.2f, jy = ((hash >> 12) & 0xFF) / 255f * 0.6f + 0.2f;
                     float scale = 0.85f + ((hash >> 20) & 0xFF) / 255f * 0.35f;
-                    float width = sprite.rect.width / 0.75f / 512f * tw * 0.5f * scale;
+                    float width = sprite.rect.width / 0.75f / 512f * tw * 0.9f * scale;
                     var sr = IsoView.Billboard("Pino", forest, sprite, P(x + jx, y + jy), width);
                     sr.flipX = (hash & 0x100000) != 0;
                 }
