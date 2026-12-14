@@ -126,6 +126,12 @@ namespace JuegoApp
                 TestMode = true;
                 StartCoroutine(SelfTest.RunValdoriaDemo(this));
             }
+            else if (url.Contains("demo=gemini"))
+            {
+                // Barrio de muestra con los dibujos nuevos de Gemini (no se guarda)
+                TestMode = true;
+                StartCoroutine(GeminiDemo.Run(this));
+            }
         }
 
         /// <summary>
