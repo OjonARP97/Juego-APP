@@ -1,0 +1,12 @@
+name: Diagnóstico temporal
+on:
+  push:
+    branches: ['claude/diag-pages-*']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: node .github/scripts/check-pages.mjs https://ojonarp97.github.io/Juego-APP/
