@@ -162,22 +162,34 @@ namespace JuegoApp
                 name = "TerrenoValdoria",
             };
             PaintGround();
-            var mat = IsoView.NewMaterial(Color.white, groundTex);
-            var ground = IsoView.FlatRect("Terreno", transform, Origin.x, Origin.z, -Origin.x, -Origin.z, 0, mat);
-            ground.GetComponent<MeshRenderer>().receiveShadows = true;
-
-            // Nieve alrededor del mapa, hasta donde llega la vista
-            var outer = IsoView.NewMaterial(new Color(0.86f, 0.9f, 0.95f));
+            // Nieve continua (sin cuadritos), con ondulaciones suaves azuladas: el estilo de los dibujos nuevos
+            var snowSprite = IsoView.Load("Gemini/Piso/nieve-fondo");
             float far = Width * CellSize * 2f;
-            IsoView.FlatRect("Alrededores", transform, -far, -far, far, far, -0.05f, outer);
+            if (snowSprite != null)
+            {
+                var snowTex = snowSprite.texture;
+                snowTex.wrapMode = TextureWrapMode.Repeat;
+                var snow = IsoView.FlatRect("Nieve", transform, -far, -far, far, far, -0.05f, IsoView.UnlitMaterial(snowTex));
+                // La textura se repite cada 40 casillas
+                float reps = 2f * far / (40f * CellSize);
+                var mesh = Instantiate(IsoView.UnitQuad);
+                mesh.uv = new[] { Vector2.zero, new Vector2(reps, 0), new Vector2(reps, reps), new Vector2(0, reps) };
+                snow.GetComponent<MeshFilter>().sharedMesh = mesh;
+                snow.GetComponent<MeshRenderer>().sortingOrder = -300;
+            }
+            else IsoView.FlatRect("Alrededores", transform, -far, -far, far, far, -0.05f, IsoView.NewMaterial(new Color(0.86f, 0.9f, 0.95f)));
+
+            // Encima, las zonas (terreno cerrado, zona del banco, bordes de los anillos), transparentes donde se puede construir
+            var zones = IsoView.FlatRect("Terreno", transform, Origin.x, Origin.z, -Origin.x, -Origin.z, 0, IsoView.UnlitMaterial(groundTex));
+            zones.GetComponent<MeshRenderer>().sortingOrder = -250;
         }
 
-        static readonly Color SnowA = new Color(0.97f, 0.98f, 1f), SnowB = new Color(0.88f, 0.91f, 0.96f);
-        static readonly Color LockedA = new Color(0.76f, 0.82f, 0.92f), LockedB = new Color(0.72f, 0.79f, 0.9f);
-        static readonly Color NextA = new Color(0.84f, 0.88f, 0.96f), NextB = new Color(0.8f, 0.85f, 0.94f);
-        static readonly Color EdgeA = new Color(0.88f, 0.91f, 0.95f), EdgeB = new Color(0.86f, 0.89f, 0.94f);
-        static readonly Color BankA = new Color(0.86f, 0.77f, 0.55f), BankB = new Color(0.82f, 0.73f, 0.5f);
-        static readonly Color RingLine = new Color(0.45f, 0.62f, 0.9f);
+        // Colores de las zonas sobre la nieve (alfa = cuánto se nota)
+        static readonly Color Open = new Color(1f, 1f, 1f, 0f);
+        static readonly Color Locked = new Color(0.45f, 0.55f, 0.75f, 0.32f);
+        static readonly Color Next = new Color(0.55f, 0.65f, 0.85f, 0.16f);
+        static readonly Color Bank = new Color(0.85f, 0.72f, 0.42f, 0.35f);
+        static readonly Color RingLine = new Color(0.35f, 0.55f, 0.9f, 0.6f);
 
         void PaintGround()
         {
@@ -187,16 +199,15 @@ namespace JuegoApp
             for (int y = 0; y < Height; y++)
                 for (int x = 0; x < Width; x++)
                 {
-                    bool even = (x + y) % 2 == 0;
                     Color c;
                     int lvl = CityMap.UnlockLevelAt(x, y);
-                    if (CityMap.IsBankZone(x, y)) c = even ? BankA : BankB;
-                    else if (lvl < 0) c = even ? EdgeA : EdgeB;
-                    else if (lvl <= playerLevel) c = even ? SnowA : SnowB;
-                    else if (lvl == next) c = even ? NextA : NextB;
-                    else c = even ? LockedA : LockedB;
+                    if (CityMap.IsBankZone(x, y)) c = Bank;
+                    else if (lvl < 0 || lvl <= playerLevel) c = Open;
+                    else if (lvl == next) c = Next;
+                    else c = Locked;
                     // Línea azul en el borde de cada anillo (como en el plano)
-                    if (lvl > 0 && IsRingEdge(x, y, lvl)) c = Color.Lerp(c, RingLine, lvl <= playerLevel ? 0.25f : 0.55f);
+                    if (lvl > 0 && IsRingEdge(x, y, lvl))
+                        c = lvl <= playerLevel ? new Color(RingLine.r, RingLine.g, RingLine.b, 0.18f) : RingLine;
                     px[y * Width + x] = c;
                 }
             groundTex.SetPixels(px);

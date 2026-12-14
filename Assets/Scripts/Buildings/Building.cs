@@ -19,6 +19,10 @@ namespace JuegoApp
         public string DecorId { get; set; } = "";
         /// <summary>Modelo elegido (por ejemplo cabaña, iglú o piedra; o el modelo de una decoración).</summary>
         public string Model { get; private set; } = "";
+        /// <summary>Girado: el dibujo se muestra espejado (mirando para el otro lado).</summary>
+        public bool Flipped { get; set; }
+        /// <summary>Solo se pueden girar los que ocupan un cuadrado (si no, no coincidiría con su terreno).</summary>
+        public bool CanRotate => Definition.SizeX == Definition.SizeZ;
         /// <summary>Felicidad del barrio: % extra de monedas por las decoraciones cerca (lo calcula CityManager).</summary>
         public int HappinessPercent { get; set; }
 
@@ -70,6 +74,7 @@ namespace JuegoApp
             if (drawing != null)
             {
                 drawing.color = baseTint;
+                drawing.flipX = Flipped;
                 // Colisionador del tamaño del dibujo, para poder tocarlo
                 var box = drawing.gameObject.AddComponent<BoxCollider>();
                 var b = drawing.sprite.bounds;
@@ -170,6 +175,14 @@ namespace JuegoApp
         /// <summary>Vuelve a armar el dibujo con la pintura y el adorno elegidos (Etapa 5).</summary>
         public void RefreshLook() => BuildBody();
 
+        /// <summary>Gira el edificio (muestra el dibujo espejado).</summary>
+        public void Rotate()
+        {
+            if (!CanRotate) return;
+            Flipped = !Flipped;
+            if (drawing != null) drawing.flipX = Flipped;
+        }
+
         public void SetSelected(bool selected)
         {
             this.selected = selected;
@@ -216,6 +229,7 @@ namespace JuegoApp
                 decorId = DecorId,
                 model = Model,
                 interiorJson = Interior != null ? Interior.SaveState() : "",
+                flipped = Flipped,
             };
         }
     }
