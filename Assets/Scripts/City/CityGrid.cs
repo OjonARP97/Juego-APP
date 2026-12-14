@@ -170,8 +170,8 @@ namespace JuegoApp
                 var snowTex = snowSprite.texture;
                 snowTex.wrapMode = TextureWrapMode.Repeat;
                 var snow = IsoView.FlatRect("Nieve", transform, -far, -far, far, far, -0.05f, IsoView.UnlitMaterial(snowTex));
-                // La textura se repite cada 14 casillas
-                float reps = 2f * far / (14f * CellSize);
+                // La textura se repite cada 40 casillas
+                float reps = 2f * far / (40f * CellSize);
                 var mesh = Instantiate(IsoView.UnitQuad);
                 mesh.uv = new[] { Vector2.zero, new Vector2(reps, 0), new Vector2(reps, reps), new Vector2(0, reps) };
                 snow.GetComponent<MeshFilter>().sharedMesh = mesh;
