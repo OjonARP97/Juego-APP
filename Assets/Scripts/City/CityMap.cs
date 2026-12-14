@@ -29,17 +29,31 @@ namespace JuegoApp
         /// <summary>Zona aparte del Banco Central (8 x 8 casillas en la punta de abajo).</summary>
         public static readonly RectInt BankZone = new RectInt(3, 3, 8, 8);
 
-        // Paisaje fijo (en casillas)
-        public const int RiverMinY = 118, RiverMaxY = 126;           // Río congelado a lo largo del borde de arriba a la izquierda
-        public static readonly int[] BridgeX = { 40, 86 };           // Puentes sobre el río (3 casillas de ancho)
-        public const int MountainMinX = 118;                         // Montañas en el borde de arriba a la derecha
-        public const float RailX = 1.5f;                             // Vía del tren, borde de abajo a la izquierda
-        public static readonly RectInt Station = new RectInt(4, 34, 5, 8);
-        public const int HighwayX = 92, HighwayWidth = 3;            // Ruta principal que entra por abajo a la derecha
+        // Paisaje fijo (en casillas). Cerca del pueblo, como en la imagen de referencia de Toto:
+        // río congelado arriba a la izquierda, montañas detrás, vía del tren abajo a la derecha.
+        public const int RiverMinY = Center + 18, RiverMaxY = Center + 21;   // río (con sus orillas), a lo largo de x
+        public static readonly int[] BridgeX = { Center - 10, Center + 8 };  // puentes de piedra
+        public const int MountainMinY = Center + 24;                        // detrás del río: montañas y bosque
+        public const int MountainMinX = 118;                                // y en el borde de arriba a la derecha
+        public const int RailMinY = Center - 23, RailMaxY = Center - 20;    // vía del tren, a lo largo de x
+        public static readonly Vector2Int[] Windmills = { new Vector2Int(Center - 14, Center - 27), new Vector2Int(Center + 12, Center - 27) };
+        public const int HighwayX = 92, HighwayWidth = 3;                   // ruta principal que entra por abajo a la derecha
+
+        /// <summary>¿Hay paisaje fijo en esta casilla (río, montañas, vía, molinos)? Ahí no se construye nunca.</summary>
+        public static bool IsScenery(int x, int y)
+        {
+            if (y >= RiverMinY && y <= RiverMaxY) return true;
+            if (y >= MountainMinY || x >= MountainMinX) return true;
+            if (y >= RailMinY && y <= RailMaxY) return true;
+            foreach (var w in Windmills)
+                if (x >= w.x - 1 && x <= w.x + 3 && y >= w.y - 1 && y <= w.y + 3) return true;
+            return false;
+        }
 
         /// <summary>Nivel del jugador que abre esta casilla. -1 = paisaje fijo (no se construye nunca).</summary>
         public static int UnlockLevelAt(int x, int y)
         {
+            if (IsScenery(x, y)) return -1;
             for (int i = 0; i < RingHalf.Length; i++)
             {
                 int h = RingHalf[i];
@@ -56,17 +70,6 @@ namespace JuegoApp
             if (IsBankZone(x, y)) return true;
             int lvl = UnlockLevelAt(x, y);
             return lvl > 0 && playerLevel >= lvl;
-        }
-
-        /// <summary>¿Esta casilla del borde tiene algo del paisaje encima (río, vía, ruta, estación)?</summary>
-        public static bool IsLandscapeFeature(int x, int y)
-        {
-            if (y >= RiverMinY - 1 && y <= RiverMaxY + 1) return true;
-            if (x <= 3) return true;
-            if (Station.Contains(new Vector2Int(x, y))) return true;
-            if (y < BuildMin && x >= HighwayX - 1 && x <= HighwayX + HighwayWidth) return true;
-            if (BankZone.Contains(new Vector2Int(x, y))) return true;
-            return false;
         }
 
         /// <summary>El próximo nivel en el que se abre más terreno (0 si ya está todo abierto).</summary>

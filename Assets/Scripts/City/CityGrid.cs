@@ -151,6 +151,7 @@ namespace JuegoApp
             if (level == playerLevel && groundTex != null) return;
             playerLevel = level;
             PaintGround();
+            if (landscape != null) landscape.RefreshForest(level); // el bosque se tala donde se abre terreno
         }
 
         void CreateGround()
@@ -186,8 +187,8 @@ namespace JuegoApp
 
         // Colores de las zonas sobre la nieve (alfa = cuánto se nota)
         static readonly Color Open = new Color(1f, 1f, 1f, 0f);
-        static readonly Color Locked = new Color(0.45f, 0.55f, 0.75f, 0.32f);
-        static readonly Color Next = new Color(0.55f, 0.65f, 0.85f, 0.16f);
+        static readonly Color Locked = new Color(0.45f, 0.55f, 0.75f, 0f); // el terreno cerrado ya se ve con el bosque
+        static readonly Color Next = new Color(0.55f, 0.65f, 0.85f, 0f);
         static readonly Color Bank = new Color(0.85f, 0.72f, 0.42f, 0.35f);
         static readonly Color RingLine = new Color(0.35f, 0.55f, 0.9f, 0.6f);
 
@@ -206,8 +207,7 @@ namespace JuegoApp
                     else if (lvl == next) c = Next;
                     else c = Locked;
                     // Línea azul en el borde de cada anillo (como en el plano)
-                    if (lvl > 0 && IsRingEdge(x, y, lvl))
-                        c = lvl <= playerLevel ? new Color(RingLine.r, RingLine.g, RingLine.b, 0.18f) : RingLine;
+                    // (los bordes de los anillos ya no se marcan: el bosque muestra hasta dónde se puede construir)
                     px[y * Width + x] = c;
                 }
             groundTex.SetPixels(px);
