@@ -72,7 +72,7 @@ namespace JuegoApp
             var cityCam = cam.GetComponent<CityCamera>();
             if (cityCam == null) cityCam = cam.gameObject.AddComponent<CityCamera>();
             cityCam.Init(cam, new Vector2(GridWidth * CellSize * 0.5f, GridHeight * CellSize * 0.5f));
-            cityCam.LookAt(grid.AreaCenter(CityMap.Center - 1, CityMap.Center - 1, 2, 2));
+            cityCam.LookAt(grid.AreaCenter(CityMap.Center, CityMap.Center + 1, 2, 2));
 
             // Controles
             Controller = gameObject.AddComponent<CityController>();
@@ -85,6 +85,11 @@ namespace JuegoApp
             // Calles, cercos y edificios guardados (de la ciudad donde estás)
             grid.LoadStreets(data.roads, data.fences);
             City.LoadBuildings(data.buildings);
+            // Partida nueva: el pueblo arranca con unas casas, calles y una plaza (no vacío)
+            if (data.lastSaveUtcTicks == 0 && (data.buildings == null || data.buildings.Count == 0) &&
+                (data.roads == null || data.roads.Count == 0) &&
+                !(Application.absoluteURL ?? "").Contains("prueba=") && !(Application.absoluteURL ?? "").Contains("demo="))
+                City.BuildStarterVillage();
             if (migrationRefund > 0)
                 GameEvents.RaiseToast($"¡Tu ciudad se mudó al mapa nuevo de Valdoria! El kiosco ya no existe: te devolvimos {migrationRefund} monedas");
 

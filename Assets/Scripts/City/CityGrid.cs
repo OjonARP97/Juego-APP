@@ -37,6 +37,7 @@ namespace JuegoApp
             landscape = new GameObject("Paisaje").AddComponent<Landscape>();
             landscape.transform.SetParent(transform, false);
             landscape.Build(this, 1234);
+            gameObject.AddComponent<Traffic>().Init(this);
             streetLayer = new GameObject("Calles").AddComponent<StreetLayer>();
             streetLayer.transform.SetParent(transform, false);
             streetLayer.Init(this);
@@ -101,11 +102,15 @@ namespace JuegoApp
         public StreetKind StreetAt(int x, int y) => InBounds(x, y) ? streets[x, y] : StreetKind.None;
 
         /// <summary>Pone o saca una calle o un cerco. Devuelve true si cambió algo.</summary>
+        /// <summary>Cambia cada vez que se pone o se saca una calle (el tránsito se vuelve a armar).</summary>
+        public int StreetVersion { get; private set; }
+
         public bool SetStreet(int x, int y, StreetKind kind)
         {
             if (!InBounds(x, y) || streets[x, y] == kind) return false;
             if (kind != StreetKind.None && cells[x, y] != null) return false;
             streets[x, y] = kind;
+            StreetVersion++;
             streetLayer.RefreshAround(x, y);
             return true;
         }
@@ -132,12 +137,14 @@ namespace JuegoApp
             }
             Apply(roads, StreetKind.Road);
             Apply(fences, StreetKind.Fence);
+            StreetVersion++;
             streetLayer.RefreshAll();
         }
 
         public void ClearStreets()
         {
             System.Array.Clear(streets, 0, streets.Length);
+            StreetVersion++;
             streetLayer.RefreshAll();
         }
 
@@ -151,6 +158,7 @@ namespace JuegoApp
             if (level == playerLevel && groundTex != null) return;
             playerLevel = level;
             PaintGround();
+            if (landscape != null) landscape.RefreshForest(level); // el bosque se tala donde se abre terreno
         }
 
         void CreateGround()
@@ -186,8 +194,8 @@ namespace JuegoApp
 
         // Colores de las zonas sobre la nieve (alfa = cuánto se nota)
         static readonly Color Open = new Color(1f, 1f, 1f, 0f);
-        static readonly Color Locked = new Color(0.45f, 0.55f, 0.75f, 0.32f);
-        static readonly Color Next = new Color(0.55f, 0.65f, 0.85f, 0.16f);
+        static readonly Color Locked = new Color(0.45f, 0.55f, 0.75f, 0f); // el terreno cerrado ya se ve con el bosque
+        static readonly Color Next = new Color(0.55f, 0.65f, 0.85f, 0f);
         static readonly Color Bank = new Color(0.85f, 0.72f, 0.42f, 0.35f);
         static readonly Color RingLine = new Color(0.35f, 0.55f, 0.9f, 0.6f);
 
@@ -206,8 +214,7 @@ namespace JuegoApp
                     else if (lvl == next) c = Next;
                     else c = Locked;
                     // Línea azul en el borde de cada anillo (como en el plano)
-                    if (lvl > 0 && IsRingEdge(x, y, lvl))
-                        c = lvl <= playerLevel ? new Color(RingLine.r, RingLine.g, RingLine.b, 0.18f) : RingLine;
+                    // (los bordes de los anillos ya no se marcan: el bosque muestra hasta dónde se puede construir)
                     px[y * Width + x] = c;
                 }
             groundTex.SetPixels(px);

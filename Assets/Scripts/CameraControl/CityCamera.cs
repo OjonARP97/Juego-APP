@@ -11,7 +11,7 @@ namespace JuegoApp
         public Camera Cam { get; private set; }
 
         Vector3 target;        // Punto del suelo que mira la cámara
-        float size = 20f;      // Mitad del alto de lo que se ve (en unidades del mundo): más chico = más cerca
+        float size = 11f;      // Mitad del alto de lo que se ve (en unidades del mundo): más chico = más cerca
         const float MinSize = 4f;
         const float MaxSize = 75f;
         const float Distance = 400f; // Lejos, para que entren las montañas (la vista ortográfica no achica con la distancia)

@@ -241,6 +241,69 @@ namespace JuegoApp
         }
 
         /// <summary>
+        /// Partida nueva: el pueblo no arranca vacío. Hay una calle principal con cruce, unas casitas,
+        /// una plaza con fuente, árboles y faroles alrededor del centro, para que se vea vivo desde el primer momento.
+        /// </summary>
+        public void BuildStarterVillage()
+        {
+            int c = CityMap.Center;
+            // Calles: dos avenidas a lo largo de x y tres a lo largo de y, con cruces y semáforos
+            for (int k = c - 16; k < c + 16; k++)
+            {
+                SetStreet(k, c - 1, StreetKind.Road);
+                SetStreet(k, c + 6, StreetKind.Road);
+            }
+            for (int k = c - 9; k <= c + 10; k++)
+            {
+                SetStreet(c - 9, k, StreetKind.Road);
+                SetStreet(c - 1, k, StreetKind.Road);
+                SetStreet(c + 8, k, StreetKind.Road);
+            }
+
+            var rnd = new System.Random(3);
+            void Put(string id, int x, int y, int level = 1, string model = null)
+            {
+                var def = BuildingCatalog.Get(id);
+                if (def != null && CanPlace(def, x, y)) Spawn(def, x, y, level, 0, model).Flipped = rnd.Next(2) == 0;
+            }
+            int[] lv = { 1, 2, 4, 5, 7 };
+            void House(int x, int y) => Put(rnd.Next(5) == 0 ? "departamentos" : "casa", x, y, lv[rnd.Next(lv.Length)]);
+
+            // Casas entre las calles
+            foreach (var p in new[] {
+                (c - 15, c), (c - 12, c), (c - 15, c + 3), (c - 12, c + 3),
+                (c - 8, c), (c - 5, c), (c - 8, c + 3),
+                (c + 9, c), (c + 12, c), (c + 9, c + 3), (c + 12, c + 3),
+                (c - 15, c + 8), (c - 12, c + 8), (c - 7, c + 8), (c - 4, c + 8), (c + 1, c + 8), (c + 4, c + 8), (c + 10, c + 8), (c + 13, c + 8),
+                (c - 15, c - 4), (c - 12, c - 4), (c - 8, c - 4), (c - 5, c - 4), (c - 8, c - 8), (c + 9, c - 8), (c + 13, c - 4),
+            }) House(p.Item1, p.Item2);
+            // Comercios
+            Put("restaurante", c, c - 5); Put("supermercado", c + 4, c - 5); Put("taller", c + 9, c - 5);
+            // Plaza con estanque helado, fuente y canteros
+            Put("estanque", c + 2, c + 1, 1, "n10"); Put("plaza", c, c + 3, 1, "n6"); Put("fuente", c + 5, c + 2, 1, "n4");
+            Put("parque", c + 5, c + 4, 1, "n5"); Put("cantero", c + 4, c + 1, 1, "n3"); Put("cantero", c, c + 1, 1, "n3");
+            Put("estatua", c - 5, c + 4, 1, "n5"); Put("parada", c - 3, c + 1, 1, "n3");
+            // Faroles en las esquinas y árboles entre las casas
+            foreach (int x in new[] { c - 10, c - 2, c, c + 7, c + 9 })
+                foreach (int y in new[] { c - 2, c, c + 5, c + 7 }) Put("farol", x, y, 1, "n3");
+            string[] trees = { "pino", "pino", "naranjo", "frondoso" };
+            string[] extras = { "cantero", "parrilla", "diarios", "bandera", "sendero", "cantero" };
+            for (int k = 0; k < 40; k++)
+            {
+                string e = extras[rnd.Next(extras.Length)];
+                Put(e, c - 15 + rnd.Next(30), c - 9 + rnd.Next(19), 1, e == "sendero" ? "n3" : e == "bandera" ? "n4" : e == "diarios" ? "n2" : "n3");
+            }
+            for (int k = 0; k < 520; k++)
+            {
+                int x = c - 17 + rnd.Next(34), y = c - 10 + rnd.Next(21);
+                string t = trees[rnd.Next(trees.Length)];
+                Put(t, x, y, 1, t == "naranjo" ? "n4" : t == "pino" ? (rnd.Next(2) == 0 ? "n6" : "n10") : "n6");
+            }
+            RecomputeHappiness();
+            GameEvents.RaiseCityChanged();
+        }
+
+        /// <summary>
         /// Muda un edificio a (x,y): su terreno viejo ya tiene que estar libre (CityController.StartMove).
         /// Guarda todo lo demás (nivel, monedas juntadas, interior).
         /// </summary>
