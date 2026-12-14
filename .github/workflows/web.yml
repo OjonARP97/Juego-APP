@@ -102,3 +102,21 @@ jobs:
       - name: Publicar
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - uses: actions/checkout@v7
+
+      # A veces GitHub Pages deja algunos archivos vacíos en sus servidores y el juego no abre.
+      # Se revisa lo publicado y, si algo llegó vacío, se publica de nuevo y se vuelve a revisar.
+      - name: Revisar que lo publicado esté completo
+        id: check
+        continue-on-error: true
+        run: sleep 30 && node .github/scripts/check-pages.mjs "${{ steps.deployment.outputs.page_url }}"
+
+      - name: Publicar de nuevo
+        if: steps.check.outcome == 'failure'
+        id: redeploy
+        uses: actions/deploy-pages@v5
+
+      - name: Revisar otra vez
+        if: steps.check.outcome == 'failure'
+        run: sleep 60 && node .github/scripts/check-pages.mjs "${{ steps.deployment.outputs.page_url }}"
