@@ -287,9 +287,15 @@ namespace JuegoApp
             foreach (int x in new[] { c - 10, c - 2, c, c + 7, c + 9 })
                 foreach (int y in new[] { c - 2, c, c + 5, c + 7 }) Put("farol", x, y, 1, "n3");
             string[] trees = { "pino", "pino", "naranjo", "frondoso" };
-            for (int k = 0; k < 160; k++)
+            string[] extras = { "cantero", "parrilla", "diarios", "bandera", "sendero", "cantero" };
+            for (int k = 0; k < 40; k++)
             {
-                int x = c - 16 + rnd.Next(32), y = c - 16 + rnd.Next(32);
+                string e = extras[rnd.Next(extras.Length)];
+                Put(e, c - 15 + rnd.Next(30), c - 9 + rnd.Next(19), 1, e == "sendero" ? "n3" : e == "bandera" ? "n4" : e == "diarios" ? "n2" : "n3");
+            }
+            for (int k = 0; k < 520; k++)
+            {
+                int x = c - 17 + rnd.Next(34), y = c - 10 + rnd.Next(21);
                 string t = trees[rnd.Next(trees.Length)];
                 Put(t, x, y, 1, t == "naranjo" ? "n4" : t == "pino" ? (rnd.Next(2) == 0 ? "n6" : "n10") : "n6");
             }

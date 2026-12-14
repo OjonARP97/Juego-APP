@@ -16,7 +16,7 @@ namespace JuegoApp
         float wait;
         readonly System.Random rnd = new System.Random(21);
         static readonly string[] Cars = { "rojo", "azul", "amarillo", "blanco", "camioneta", "furgon" };
-        const int MaxCars = 60, MaxPeople = 90;
+        const int MaxCars = 70, MaxPeople = 160;
 
         public void Init(CityGrid grid) => this.grid = grid;
 
@@ -67,7 +67,7 @@ namespace JuegoApp
                 float min = Vector3.Dot(Cell(-0.5f, 0), axis), max = Vector3.Dot(Cell(r.len - 0.5f, 0), axis);
 
                 // Autos: uno cada 7 casillas, en las dos manos
-                for (int k = 0; k < Mathf.Max(1, r.len / 7) && cars < MaxCars; k++, cars++)
+                for (int k = 0; k < Mathf.Max(1, r.len / 5) && cars < MaxCars; k++, cars++)
                 {
                     bool forward = rnd.Next(2) == 0; // hacia +x / +y (arriba en la pantalla)
                     // "frente" va hacia abajo a la izquierda (-x) y "atras" hacia arriba a la derecha (+x);
@@ -80,7 +80,7 @@ namespace JuegoApp
                     sr.gameObject.AddComponent<DemoMover>().Init(root, axis, forward ? 1 : -1, 1.2f + (float)rnd.NextDouble(), min, max);
                 }
                 // Gente por las veredas: una cada 4 casillas
-                for (int k = 0; k < r.len / 4 && people < MaxPeople; k++, people++)
+                for (int k = 0; k < r.len / 2 && people < MaxPeople; k++, people++)
                 {
                     var sprite = IsoView.Load("Gemini/Autos/persona-" + (rnd.Next(10) + 1));
                     if (sprite == null) continue;
