@@ -7,6 +7,7 @@
 //    y construye micro y avión y viaja a otra provincia, a otro país y de vuelta a casa (Etapa 6).
 //    Antes revisa Valdoria: que estén todos los dibujos, las zonas del mapa, las calles y la felicidad.
 // 3) Abre la ciudad de muestra con "?demo=valdoria" y saca una captura.
+// 4) Abre el barrio con los dibujos nuevos de Gemini con "?demo=gemini" y saca una captura.
 //    Falla si no llega a decir "[Juego] Prueba de carrera OK" o si hubo errores.
 import { chromium } from 'playwright';
 
@@ -101,6 +102,18 @@ if (ok) {
     shotWhen: '[Juego] Demo Valdoria: foto',
   });
   ok = check(demo, 'Ciudad de muestra de Valdoria');
+}
+
+// 4) Barrio de muestra con los dibujos nuevos de Gemini ("?demo=gemini").
+if (ok) {
+  const sep = url.includes('?') ? '&' : '?';
+  const demo = await run(url + sep + 'demo=gemini', {
+    doneText: '[Juego] Demo Gemini lista',
+    timeoutMs: 240000,
+    shotFile: 'smoke-test-gemini.png',
+    shotWhen: '[Juego] Demo Gemini: foto',
+  });
+  ok = check(demo, 'Barrio de muestra con los dibujos de Gemini');
 }
 
 await browser.close();

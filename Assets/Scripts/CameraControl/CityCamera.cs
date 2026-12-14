@@ -77,7 +77,7 @@ namespace JuegoApp
             if (dir == Vector2.zero) return;
             var right = IsoView.ScreenRight;
             var up = new Vector3(1, 0, 1).normalized;
-            target += (right * dir.x + up * dir.y * 2f) * size * 0.9f * dt;
+            target += (right * dir.x + up * dir.y / Mathf.Sin(IsoView.Pitch * Mathf.Deg2Rad)) * size * 0.9f * dt;
             Apply();
         }
 

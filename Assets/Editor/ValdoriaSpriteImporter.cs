@@ -12,7 +12,9 @@ namespace JuegoApp.EditorTools
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.Replace('\\', '/').Contains("/Resources/Valdoria/")) return;
+            var path = assetPath.Replace('\\', '/');
+            bool gemini = path.Contains("/Resources/Gemini/");
+            if (!gemini && !path.Contains("/Resources/Valdoria/")) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
@@ -21,7 +23,7 @@ namespace JuegoApp.EditorTools
             importer.mipmapEnabled = true;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.filterMode = FilterMode.Bilinear;
-            importer.maxTextureSize = 512;
+            importer.maxTextureSize = gemini ? 1024 : 512;
             importer.textureCompression = TextureImporterCompression.Compressed;
             importer.crunchedCompression = true;
             importer.compressionQuality = 60;
@@ -29,6 +31,20 @@ namespace JuegoApp.EditorTools
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
             settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
+            // Dibujos nuevos (Gemini): los objetos sueltos tienen nieve y sombra suave abajo,
+            // así que se apoyan un poco más arriba del borde de la imagen.
+            if (gemini)
+            {
+                Vector2? pivot = null;
+                if (path.Contains("/Gemini/Props/")) pivot = new Vector2(0.5f, 0.07f);
+                else if (path.Contains("/Gemini/Autos/auto-")) pivot = new Vector2(0.5f, 0.3f);
+                else if (path.Contains("/Gemini/Autos/")) pivot = new Vector2(0.5f, 0.04f);
+                if (pivot.HasValue)
+                {
+                    settings.spriteAlignment = (int)SpriteAlignment.Custom;
+                    settings.spritePivot = pivot.Value;
+                }
+            }
             settings.spriteMeshType = SpriteMeshType.FullRect;
             settings.spriteGenerateFallbackPhysicsShape = false;
             importer.SetTextureSettings(settings);

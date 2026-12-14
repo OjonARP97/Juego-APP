@@ -10,9 +10,20 @@ namespace JuegoApp
     /// </summary>
     public static class IsoView
     {
-        public const float Pitch = 30f; // 30 grados: el rombo del piso queda el doble de ancho que de alto (2:1)
+        /// <summary>30 grados: el rombo del piso queda el doble de ancho que de alto (2:1).</summary>
+        public const float ClassicPitch = 30f;
+        /// <summary>Isométrico "verdadero" (35,26 grados): el rombo queda de alto = ancho x 0,577, como los dibujos nuevos de Gemini.</summary>
+        public const float TruePitch = 35.264f;
         public const float Yaw = 45f;
-        public static readonly Quaternion Rotation = Quaternion.Euler(Pitch, Yaw, 0);
+        public static float Pitch { get; private set; } = ClassicPitch;
+        public static Quaternion Rotation { get; private set; } = Quaternion.Euler(ClassicPitch, Yaw, 0);
+
+        /// <summary>Cambia el ángulo de la cámara (los dibujos que se creen después miran con el ángulo nuevo).</summary>
+        public static void SetPitch(float pitch)
+        {
+            Pitch = pitch;
+            Rotation = Quaternion.Euler(pitch, Yaw, 0);
+        }
 
         /// <summary>Dirección "derecha" de la pantalla, sobre el piso.</summary>
         public static readonly Vector3 ScreenRight = new Vector3(1, 0, -1).normalized;
