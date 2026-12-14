@@ -1,0 +1,17 @@
+name: Diagnóstico del juego publicado
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/scripts/live-check.mjs', '.github/workflows/diagnostico.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+          node .github/scripts/live-check.mjs
