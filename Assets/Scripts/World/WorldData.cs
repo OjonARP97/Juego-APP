@@ -141,6 +141,8 @@ namespace JuegoApp
         public string regionId;
         public long leftUtcTicks;   // Cuándo te fuiste (para pagarte lo que juntó mientras no estabas)
         public List<BuildingSave> buildings = new List<BuildingSave>();
+        public List<int> roads = new List<int>();   // Calles de esa ciudad
+        public List<int> fences = new List<int>();  // Cercos de esa ciudad
     }
 
     [Serializable]

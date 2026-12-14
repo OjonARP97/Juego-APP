@@ -14,13 +14,10 @@ namespace JuegoApp
         public static IEnumerator RunRaceTest(GameManager gm)
         {
             yield return new WaitForSeconds(1f);
-            Debug.Log("[Juego] Prueba: armando garage");
+            yield return RunValdoriaTest(gm);
 
-            var def = BuildingCatalog.Get("garage");
-            Building b = null;
-            for (int y = 0; y < GameManager.GridHeight && b == null; y++)
-                for (int x = 0; x < GameManager.GridWidth && b == null; x++)
-                    if (gm.City.Grid.IsAreaFree(x, y, def.Size)) b = gm.City.Spawn(def, x, y, 1, 0);
+            Debug.Log("[Juego] Prueba: armando garage");
+            var b = SpawnSomewhere(gm, "garage");
             var garage = b != null ? b.GetComponent<GarageInterior>() : null;
             if (garage == null) { Debug.LogError("[Prueba] No se pudo armar el garage"); yield break; }
 
@@ -82,10 +79,180 @@ namespace JuegoApp
         static Building SpawnSomewhere(GameManager gm, string id)
         {
             var def = BuildingCatalog.Get(id);
-            for (int y = 0; y < GameManager.GridHeight; y++)
-                for (int x = 0; x < GameManager.GridWidth; x++)
-                    if (gm.City.Grid.IsAreaFree(x, y, def.Size)) return gm.City.Spawn(def, x, y, 1, 0);
-            return null;
+            var start = def.Category == BuildingCategory.CentralBank ? CityMap.BankZone.position : new Vector2Int(CityMap.Center - 4, CityMap.Center - 4);
+            if (!gm.City.FindFreeSpot(def, start.x, start.y, out var spot)) return null;
+            var b = gm.City.Spawn(def, spot.x, spot.y, 1, 0);
+            gm.City.RecomputeHappiness();
+            return b;
+        }
+
+        /// <summary>
+        /// Prueba de Valdoria: que estén todos los dibujos (cada edificio en los niveles 1, 4, 7 y 10 y cada modelo,
+        /// y cada modelo de decoración), las zonas del mapa, el Banco Central en su zona aparte, las calles con semáforos
+        /// solos en los cruces y que la decoración sume felicidad (más monedas).
+        /// </summary>
+        public static IEnumerator RunValdoriaTest(GameManager gm)
+        {
+            Debug.Log("[Juego] Prueba: Valdoria");
+            int missing = 0, total = 0;
+            foreach (var def in BuildingCatalog.All)
+            {
+                var models = def.HasModels ? def.Models : new[] { new ModelOption { Id = "" } };
+                foreach (var m in models)
+                {
+                    if (def.IsDecoration) { total++; if (IsoView.Load(def.SpritePath(m.Id, 1)) == null) missing++; continue; }
+                    foreach (int lvl in new[] { 1, 4, 7, 10 })
+                    {
+                        total++;
+                        if (IsoView.Load(def.SpritePath(m.Id, lvl)) == null) { missing++; Debug.LogError("[Prueba] Falta el dibujo " + def.SpritePath(m.Id, lvl)); }
+                    }
+                }
+            }
+            if (missing > 0) Debug.LogError($"[Prueba] Faltan {missing} de {total} dibujos de Valdoria");
+            else Debug.Log($"[Juego] Prueba: {total} dibujos de Valdoria cargados");
+            if (BuildingCatalog.Get("kiosco") != null) Debug.LogError("[Prueba] El kiosco tendría que haberse eliminado");
+
+            // Zonas del mapa
+            var city = gm.City;
+            var casa = BuildingCatalog.Get("casa");
+            int c = CityMap.Center;
+            if (!city.CanPlace(casa, c, c)) Debug.LogError("[Prueba] No se puede construir en el centro");
+            if (city.CanPlace(casa, 2, 60)) Debug.LogError("[Prueba] Se pudo construir en el paisaje");
+            if (gm.Progress.Level < 5 && city.CanPlace(casa, c - 25, c)) Debug.LogError("[Prueba] Se pudo construir en un anillo todavía cerrado");
+            var bankDef = BuildingCatalog.Get("banco_central");
+            if (city.CanPlace(bankDef, c, c)) Debug.LogError("[Prueba] El banco se pudo poner fuera de su zona");
+            if (!city.CanPlace(bankDef, CityMap.BankZone.x, CityMap.BankZone.y)) Debug.LogError("[Prueba] El banco no entra en su zona");
+            if (city.CanPlace(casa, CityMap.BankZone.x, CityMap.BankZone.y)) Debug.LogError("[Prueba] Se pudo construir una casa en la zona del banco");
+
+            // Calles: una cruz con semáforo en el medio
+            int y0 = c + 6;
+            for (int x = c - 3; x <= c + 3; x++) city.SetStreet(x, y0, StreetKind.Road);
+            for (int y = y0 - 3; y <= y0 + 3; y++) city.SetStreet(c, y, StreetKind.Road);
+            yield return null;
+            if (city.Grid.StreetAt(c, y0) != StreetKind.Road) Debug.LogError("[Prueba] No se pusieron las calles");
+            if (city.Grid.TrafficLightCount < 1) Debug.LogError("[Prueba] No apareció el semáforo en el cruce");
+            if (city.CanPlace(casa, c + 1, y0)) Debug.LogError("[Prueba] Se pudo construir encima de una calle");
+            for (int x = c - 3; x <= c + 3; x++) city.SetStreet(x, y0 - 4, StreetKind.Fence);
+            if (city.Grid.StreetAt(c - 3, y0 - 4) != StreetKind.Fence) Debug.LogError("[Prueba] No se pusieron los cercos");
+
+            // Felicidad: una casa sola y después con una plaza al lado
+            var house = city.Spawn(casa, c - 2, y0 + 1, 1, 0, "iglu");
+            city.RecomputeHappiness();
+            long before = house.IncomePerCycle * 1000;
+            city.Spawn(BuildingCatalog.Get("plaza"), c - 2, y0 + 2, 1, 0, "n1");
+            city.RecomputeHappiness();
+            if (house.HappinessPercent <= 0 || house.IncomePerCycle * 1000 <= before) Debug.LogError("[Prueba] La plaza no sumó felicidad a la casa");
+            Debug.Log($"[Juego] Prueba: casa con felicidad +{house.HappinessPercent}%");
+
+            // Los dibujos cambian en el nivel 4 y los accesorios aparecen en los niveles del medio
+            house.LevelUp();
+            yield return null;
+            if (house.transform.Find("Cuerpo/Accesorios") == null) Debug.LogError("[Prueba] No aparecieron los accesorios del nivel 2");
+            house.LevelUp(); house.LevelUp();
+            yield return null;
+            var sr = house.transform.Find("Cuerpo/Dibujo")?.GetComponent<SpriteRenderer>();
+            if (sr == null || sr.sprite == null || !sr.sprite.name.Contains("n4")) Debug.LogError("[Prueba] La casa no cambió de dibujo en el nivel 4");
+
+            var save = gm.CreateSaveData();
+            if (save.roads.Count < 10 || save.fences.Count < 5) Debug.LogError("[Prueba] No se guardan las calles o los cercos");
+            if (!save.buildings.Exists(x => x.model == "iglu")) Debug.LogError("[Prueba] No se guarda el modelo de la casa");
+
+            // Partida vieja (mapa chico): se muda al centro y se saca el kiosco
+            var old = new System.Collections.Generic.List<BuildingSave>
+            {
+                new BuildingSave { defId = "kiosco", x = 1, y = 1 },
+                new BuildingSave { defId = "casa", x = 0, y = 0 },
+            };
+            long refund = CityManager.MigrateOldCity(old);
+            if (refund != 120 || old.Count != 1 || CityMap.UnlockLevelAt(old[0].x, old[0].y) != 1) Debug.LogError("[Prueba] No se pasó bien la partida vieja");
+
+            Debug.Log("[Juego] Prueba: Valdoria OK");
+        }
+
+        /// <summary>
+        /// Ciudad de muestra con todos los dibujos de Valdoria (se abre con "?demo=valdoria" en la dirección web).
+        /// No se guarda nada: sirve para ver cómo queda todo junto.
+        /// </summary>
+        public static IEnumerator RunValdoriaDemo(GameManager gm)
+        {
+            yield return null;
+            var city = gm.City;
+            gm.Progress.AddXp(200000); // nivel alto: todo el terreno y todos los modelos abiertos
+            gm.Wallet.Add(CurrencyType.Coins, 50000);
+            int c = CityMap.Center;
+
+            // Calles en cuadrícula: manzanas de 6 x 6
+            int[] lines = { c - 15, c - 8, c - 1, c + 6, c + 13 };
+            foreach (int l in lines)
+                for (int k = c - 15; k <= c + 13; k++)
+                {
+                    city.SetStreet(l, k, StreetKind.Road);
+                    city.SetStreet(k, l, StreetKind.Road);
+                }
+            // Ruta que llega desde la entrada principal
+            for (int y = CityMap.BuildMin; y <= c - 15; y++) city.SetStreet(CityMap.HighwayX + 1, y, StreetKind.Road);
+            for (int x = c + 13; x <= CityMap.HighwayX + 1; x++) city.SetStreet(x, c - 15, StreetKind.Road);
+
+            void Put(string id, int x, int y, int level, string model = null)
+            {
+                var def = BuildingCatalog.Get(id);
+                if (def != null && city.Grid.IsAreaFree(x, y, def.SizeX, def.SizeZ)) city.Spawn(def, x, y, level, 0, model);
+            }
+
+            int[] lv = { 1, 4, 7, 10 };
+            // Manzana 1: casas (3 modelos x 4 niveles)
+            string[] houses = { "cabana", "iglu", "piedra" };
+            for (int i = 0; i < 3; i++)
+                for (int j = 0; j < 4; j++)
+                    Put("casa", c - 14 + j, c - 14 + i * 2, lv[j], houses[i]);
+            // Manzana 2: departamentos
+            string[] deptos = { "torre", "escalonado", "fortaleza" };
+            for (int i = 0; i < 3; i++)
+                for (int j = 0; j < 4; j++)
+                    Put("departamentos", c - 7 + j, c - 14 + i * 2, lv[j], deptos[i]);
+            for (int i = 0; i < 3; i++)
+            {
+                Put("pino", c - 10, c - 14 + i * 2, 1, new[] { "n3", "n6", "n10" }[i]);
+                Put("naranjo", c - 3, c - 14 + i * 2, 1, new[] { "n4", "n7", "n10" }[i]);
+            }
+            // Manzanas 3 y 4: comercios, producción y especiales (2 x 2)
+            Put("supermercado", c, c - 14, 1); Put("restaurante", c + 2, c - 14, 4); Put("taller", c + 4, c - 14, 7);
+            Put("fabrica", c, c - 11, 10); Put("garage", c + 2, c - 11, 4); Put("armeria", c + 4, c - 11, 7);
+            Put("supermercado", c + 7, c - 14, 10); Put("restaurante", c + 9, c - 14, 7); Put("espionaje", c + 11, c - 14, 10);
+            Put("taller", c + 7, c - 11, 1); Put("fabrica", c + 9, c - 11, 4); Put("espionaje", c + 11, c - 11, 1);
+            // Banco Central en su zona aparte
+            Put("banco_central", CityMap.BankZone.x + 3, CityMap.BankZone.y + 3, 10);
+
+            // Manzanas de decoración (fila del medio)
+            Put("plaza", c - 14, c - 7, 1, "n10"); Put("fuente", c - 12, c - 7, 1, "n7"); Put("estatua", c - 11, c - 7, 1, "n10");
+            Put("estanque", c - 14, c - 4, 1, "n10"); Put("carrusel", c - 12, c - 4, 1, "n8"); Put("cantero", c - 10, c - 4, 1, "n8");
+            Put("futbol", c - 7, c - 7, 1, "n10"); Put("basquet", c - 4, c - 7, 1, "n9");
+            Put("parque", c - 7, c - 4, 1, "n10"); Put("parrilla", c - 5, c - 4, 1, "n9"); Put("bandera", c - 4, c - 4, 1, "n10");
+            Put("parada", c, c - 7, 1, "n10"); Put("diarios", c + 1, c - 7, 1, "n10"); Put("farol", c + 2, c - 7, 1, "n9");
+            Put("naranjo", c + 3, c - 7, 1, "n10"); Put("frondoso", c + 4, c - 7, 1, "n10"); Put("pino", c + 5, c - 7, 1, "n10");
+            for (int k = 0; k < 6; k++) Put("sendero", c + k, c - 5, 1, "n5");
+            Put("plaza", c, c - 4, 1, "n3"); Put("estanque", c + 2, c - 4, 1, "n4"); Put("carrusel", c + 4, c - 4, 1, "n3");
+            // Árboles y cercos alrededor
+            string[] trees = { "pino", "frondoso", "naranjo" };
+            for (int k = 0; k < 6; k++)
+            {
+                Put(trees[k % 3], c + 7 + k, c - 7, 1, k % 2 == 0 ? "n6" : "n3");
+                city.SetStreet(c + 7 + k, c - 2, StreetKind.Fence);
+            }
+            Put("estatua", c + 8, c - 5, 1, "n5"); Put("fuente", c + 10, c - 5, 1, "n4");
+
+            city.RecomputeHappiness();
+            GameEvents.RaiseCityChanged();
+            var cam = Object.FindFirstObjectByType<CityCamera>();
+            if (cam != null)
+            {
+                cam.LookAt(city.Grid.AreaCenter(c - 1, c - 8, 1, 1));
+                cam.SetZoom(15f);
+            }
+            yield return new WaitForSeconds(1.5f);
+            Debug.Log("[Juego] Demo Valdoria: foto");
+            yield return new WaitForSeconds(3f);
+            Debug.Log("[Juego] Demo Valdoria lista");
         }
 
         /// <summary>
@@ -283,10 +450,10 @@ namespace JuegoApp
             yield return null;
             if (world.Current != province) Debug.LogError("[Prueba] No se cambió de provincia");
             if (gm.City.Buildings.Count != 0) Debug.LogError("[Prueba] La provincia nueva no está vacía: " + gm.City.Buildings.Count);
-            var shop = SpawnSomewhere(gm, "kiosco");
+            var shop = SpawnSomewhere(gm, "supermercado");
             if (shop == null) { Debug.LogError("[Prueba] No se pudo construir en la provincia nueva"); yield break; }
-            if (shop.RegionMultiplier <= 1f) Debug.LogError("[Prueba] El kiosco no tiene el bonus de la costa");
-            Debug.Log($"[Juego] Prueba: en {province.DisplayName}, kiosco con bonus x{shop.RegionMultiplier:0.00}");
+            if (shop.RegionMultiplier <= 1f) Debug.LogError("[Prueba] El supermercado no tiene el bonus de la costa");
+            Debug.Log($"[Juego] Prueba: en {province.DisplayName}, supermercado con bonus x{shop.RegionMultiplier:0.00}");
             yield return new WaitForSeconds(1.5f); // para la captura
 
             // A otro país en avión

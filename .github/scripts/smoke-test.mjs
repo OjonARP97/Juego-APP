@@ -5,6 +5,8 @@
 //    y después arma banco y armería, entrena tropas y mira una batalla (Etapa 4),
 //    cumple misiones, abre cofres y pone skins (Etapa 5),
 //    y construye micro y avión y viaja a otra provincia, a otro país y de vuelta a casa (Etapa 6).
+//    Antes revisa Valdoria: que estén todos los dibujos, las zonas del mapa, las calles y la felicidad.
+// 3) Abre la ciudad de muestra con "?demo=valdoria" y saca una captura.
 //    Falla si no llega a decir "[Juego] Prueba de carrera OK" o si hubo errores.
 import { chromium } from 'playwright';
 
@@ -87,6 +89,18 @@ if (ok) {
     shotWhen: '[Juego] Prueba: corriendo',
   });
   ok = check(race, 'Prueba del garage y la carrera');
+}
+
+// 3) Ciudad de muestra de Valdoria ("?demo=valdoria"): todos los dibujos juntos, para ver cómo queda.
+if (ok) {
+  const sep = url.includes('?') ? '&' : '?';
+  const demo = await run(url + sep + 'demo=valdoria', {
+    doneText: '[Juego] Demo Valdoria lista',
+    timeoutMs: 240000,
+    shotFile: 'smoke-test-valdoria.png',
+    shotWhen: '[Juego] Demo Valdoria: foto',
+  });
+  ok = check(demo, 'Ciudad de muestra de Valdoria');
 }
 
 await browser.close();

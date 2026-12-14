@@ -3,31 +3,47 @@ using UnityEngine;
 namespace JuegoApp
 {
     /// <summary>
-    /// Cámara inclinada estilo "ciudad vista desde arriba".
-    /// Se mueve arrastrando (mouse o dedo) y se acerca con la ruedita o pellizcando.
+    /// Cámara fija de la ciudad, en vista isométrica 2D (ortográfica): siempre mira desde el mismo ángulo,
+    /// no gira. Se mueve arrastrando (mouse o dedo) y se acerca con la ruedita o pellizcando.
     /// </summary>
     public class CityCamera : MonoBehaviour
     {
         public Camera Cam { get; private set; }
 
         Vector3 target;        // Punto del suelo que mira la cámara
-        float distance = 28f;  // Distancia al punto
-        float minDistance = 10f;
-        float maxDistance = 55f;
+        float size = 20f;      // Mitad del alto de lo que se ve (en unidades del mundo): más chico = más cerca
+        const float MinSize = 4f;
+        const float MaxSize = 75f;
+        const float Distance = 400f; // Lejos, para que entren las montañas (la vista ortográfica no achica con la distancia)
         Vector2 limits;        // Hasta dónde se puede mover (mitad del terreno)
 
-        const float Pitch = 50f; // Inclinación hacia abajo
-        const float Yaw = 45f;   // Giro para ver la ciudad en diagonal
+        public float ZoomSize => size;
 
         public void Init(Camera cam, Vector2 halfSize)
         {
             Cam = cam;
             limits = halfSize;
-            Cam.fieldOfView = 40f;
-            Cam.nearClipPlane = 0.3f;
-            Cam.farClipPlane = 500f;
+            Cam.orthographic = true;
+            Cam.orthographicSize = size;
+            Cam.nearClipPlane = 1f;
+            Cam.farClipPlane = 1200f;
             Cam.clearFlags = CameraClearFlags.SolidColor;
-            Cam.backgroundColor = new Color(0.55f, 0.78f, 0.95f);
+            Cam.backgroundColor = new Color(0.72f, 0.84f, 0.95f);
+            Cam.transparencySortMode = TransparencySortMode.Orthographic;
+            Apply();
+        }
+
+        /// <summary>Centra la cámara en un punto del suelo.</summary>
+        public void LookAt(Vector3 point)
+        {
+            target = point;
+            Apply();
+        }
+
+        /// <summary>Cambia el zoom (mitad del alto visible, en unidades del mundo).</summary>
+        public void SetZoom(float newSize)
+        {
+            size = Mathf.Clamp(newSize, MinSize, MaxSize);
             Apply();
         }
 
@@ -55,20 +71,20 @@ namespace JuegoApp
             }
         }
 
-        /// <summary>Mueve la cámara con teclado (dirección relativa a la vista).</summary>
+        /// <summary>Mueve la cámara con teclado (arriba en la pantalla = arriba).</summary>
         public void KeyPan(Vector2 dir, float dt)
         {
             if (dir == Vector2.zero) return;
-            var rot = Quaternion.Euler(0, Yaw, 0);
-            var move = rot * new Vector3(dir.x, 0, dir.y);
-            target += move * distance * 0.8f * dt;
+            var right = IsoView.ScreenRight;
+            var up = new Vector3(1, 0, 1).normalized;
+            target += (right * dir.x + up * dir.y * 2f) * size * 0.9f * dt;
             Apply();
         }
 
         /// <summary>amount positivo = acercar.</summary>
         public void Zoom(float amount)
         {
-            distance = Mathf.Clamp(distance - amount, minDistance, maxDistance);
+            size = Mathf.Clamp(size * Mathf.Pow(0.9f, amount), MinSize, MaxSize);
             Apply();
         }
 
@@ -76,18 +92,19 @@ namespace JuegoApp
         public void ZoomByFactor(float factor)
         {
             if (factor <= 0) return;
-            distance = Mathf.Clamp(distance / factor, minDistance, maxDistance);
+            size = Mathf.Clamp(size / factor, MinSize, MaxSize);
             Apply();
         }
 
         void Apply()
         {
-            target.x = Mathf.Clamp(target.x, -limits.x, limits.x);
-            target.z = Mathf.Clamp(target.z, -limits.y, limits.y);
+            // Se puede ir un poco más allá del borde para ver el paisaje (río, montañas, tren)
+            target.x = Mathf.Clamp(target.x, -limits.x * 1.15f, limits.x * 1.15f);
+            target.z = Mathf.Clamp(target.z, -limits.y * 1.15f, limits.y * 1.15f);
             target.y = 0;
-            var rot = Quaternion.Euler(Pitch, Yaw, 0);
-            transform.rotation = rot;
-            transform.position = target - rot * Vector3.forward * distance;
+            transform.rotation = IsoView.Rotation;
+            transform.position = target - IsoView.Rotation * Vector3.forward * Distance;
+            if (Cam != null) Cam.orthographicSize = size;
         }
     }
 }

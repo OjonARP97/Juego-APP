@@ -152,11 +152,14 @@ namespace JuegoApp
             // 1) Guardar la ciudad actual
             var leaving = new RegionCitySave { regionId = Current.Id, leftUtcTicks = DateTime.UtcNow.Ticks };
             foreach (var b in gm.City.Buildings) leaving.buildings.Add(b.ToSave());
+            leaving.roads = gm.City.Grid.StreetList(StreetKind.Road);
+            leaving.fences = gm.City.Grid.StreetList(StreetKind.Fence);
             State.cities.RemoveAll(c => c.regionId == Current.Id);
             State.cities.Add(leaving);
 
             // 2) Sacarla de la escena
             gm.Controller.CancelPlacement();
+            gm.Controller.SetTool(StreetTool.None);
             gm.Controller.Select(null);
             gm.City.ClearAll();
 
@@ -168,6 +171,7 @@ namespace JuegoApp
             string extra = "";
             if (arriving != null)
             {
+                gm.City.Grid.LoadStreets(arriving.roads, arriving.fences);
                 gm.City.LoadBuildings(arriving.buildings);
                 double away = (DateTime.UtcNow - new DateTime(arriving.leftUtcTicks, DateTimeKind.Utc)).TotalSeconds;
                 away = Math.Min(Math.Max(0, away), WorldCatalog.MaxAwayHours * 3600);

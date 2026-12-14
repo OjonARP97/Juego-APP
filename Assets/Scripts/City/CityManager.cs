@@ -26,6 +26,116 @@ namespace JuegoApp
             Progress = progress;
             buildingsRoot = new GameObject("Edificios").transform;
             buildingsRoot.SetParent(transform, false);
+            grid.SetPlayerLevel(progress.Level);
+            progress.LeveledUp += level =>
+            {
+                grid.SetPlayerLevel(level);
+                int opened = System.Array.IndexOf(CityMap.RingLevels, level);
+                if (opened > 0) GameEvents.RaiseToast($"¡Se abrió más terreno para construir! (nivel {level})");
+            };
+        }
+
+        // ---------------- Dónde se puede construir ----------------
+
+        /// <summary>
+        /// ¿Se puede poner este edificio con esquina en (x,y)? Revisa que esté libre, que el terreno ya esté abierto
+        /// para tu nivel y que el Banco Central vaya en su zona aparte (y nada más vaya ahí).
+        /// </summary>
+        public bool CanPlace(BuildingDefinition def, int x, int y, out string reason)
+        {
+            int w = def.SizeX, d = def.SizeZ;
+            bool bank = def.Category == BuildingCategory.CentralBank;
+            for (int i = 0; i < w; i++)
+                for (int j = 0; j < d; j++)
+                {
+                    int cx = x + i, cy = y + j;
+                    if (!Grid.InBounds(cx, cy)) { reason = "Fuera del mapa"; return false; }
+                    bool inBankZone = CityMap.IsBankZone(cx, cy);
+                    if (bank && !inBankZone) { reason = "El Banco Central va en su zona aparte (la punta de abajo del mapa)"; return false; }
+                    if (!bank && inBankZone) { reason = "Esa zona es solo para el Banco Central"; return false; }
+                    if (!bank)
+                    {
+                        int lvl = CityMap.UnlockLevelAt(cx, cy);
+                        if (lvl < 0) { reason = "Ahí no se construye: es paisaje"; return false; }
+                        if (lvl > Progress.Level) { reason = $"Ese terreno se abre en nivel {lvl}"; return false; }
+                    }
+                }
+            if (!Grid.IsAreaFree(x, y, w, d)) { reason = "Ese lugar está ocupado"; return false; }
+            reason = null;
+            return true;
+        }
+
+        public bool CanPlace(BuildingDefinition def, int x, int y) => CanPlace(def, x, y, out _);
+
+        /// <summary>Busca el lugar libre más cercano a (x,y) donde entre el edificio (en espiral). false si no hay.</summary>
+        public bool FindFreeSpot(BuildingDefinition def, int x, int y, out Vector2Int spot)
+        {
+            for (int r = 0; r < CityMap.Size; r++)
+                for (int dx = -r; dx <= r; dx++)
+                    for (int dy = -r; dy <= r; dy++)
+                    {
+                        if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != r) continue;
+                        if (CanPlace(def, x + dx, y + dy)) { spot = new Vector2Int(x + dx, y + dy); return true; }
+                    }
+            spot = default;
+            return false;
+        }
+
+        // ---------------- Calles y cercos ----------------
+
+        /// <summary>Pone o saca una calle o un cerco (gratis). Solo en terreno abierto y sin edificios.</summary>
+        public bool SetStreet(int x, int y, StreetKind kind)
+        {
+            if (!Grid.InBounds(x, y)) return false;
+            if (kind != StreetKind.None && !CityMap.IsOpen(x, y, Progress.Level)) return false;
+            if (kind != StreetKind.None && Grid.BuildingAtCell(x, y) != null) return false;
+            return Grid.SetStreet(x, y, kind);
+        }
+
+        // ---------------- Felicidad del barrio ----------------
+
+        /// <summary>
+        /// Cada decoración suma felicidad a los edificios que quedan dentro de su radio (en casillas).
+        /// Eso da más monedas, con un tope (BuildingCatalog.MaxHappiness).
+        /// </summary>
+        public void RecomputeHappiness()
+        {
+            foreach (var b in buildings)
+            {
+                if (b == null || b.Definition.IsDecoration) continue;
+                int total = 0;
+                foreach (var deco in buildings)
+                {
+                    if (deco == null || !deco.Definition.IsDecoration) continue;
+                    if (Distance(b, deco) <= deco.Definition.HappinessRadius) total += deco.Definition.HappinessFor(deco.Model);
+                }
+                b.HappinessPercent = Mathf.Min(total, BuildingCatalog.MaxHappiness);
+            }
+        }
+
+        /// <summary>Distancia en casillas entre los bordes de dos terrenos (0 si se tocan).</summary>
+        static int Distance(Building a, Building b)
+        {
+            int ax1 = a.GridX + a.Definition.SizeX - 1, ay1 = a.GridY + a.Definition.SizeZ - 1;
+            int bx1 = b.GridX + b.Definition.SizeX - 1, by1 = b.GridY + b.Definition.SizeZ - 1;
+            int gx = Mathf.Max(0, Mathf.Max(b.GridX - ax1, a.GridX - bx1) - 1);
+            int gy = Mathf.Max(0, Mathf.Max(b.GridY - ay1, a.GridY - by1) - 1);
+            return Mathf.Max(gx, gy);
+        }
+
+        /// <summary>Cuántos edificios alcanza una decoración puesta en (x,y) (para mostrar al elegir dónde ponerla).</summary>
+        public int BuildingsInRadius(BuildingDefinition deco, int x, int y)
+        {
+            int n = 0;
+            foreach (var b in buildings)
+            {
+                if (b == null || b.Definition.IsDecoration) continue;
+                int bx1 = b.GridX + b.Definition.SizeX - 1, by1 = b.GridY + b.Definition.SizeZ - 1;
+                int gx = Mathf.Max(0, Mathf.Max(x - bx1, b.GridX - (x + deco.SizeX - 1)) - 1);
+                int gy = Mathf.Max(0, Mathf.Max(y - by1, b.GridY - (y + deco.SizeZ - 1)) - 1);
+                if (Mathf.Max(gx, gy) <= deco.HappinessRadius) n++;
+            }
+            return n;
         }
 
         public int CountOf(BuildingDefinition def)
@@ -36,23 +146,29 @@ namespace JuegoApp
         }
 
         /// <summary>¿Se puede empezar a construir este edificio? Si no, reason dice por qué.</summary>
-        public bool CanStartBuilding(BuildingDefinition def, out string reason)
+        public bool CanStartBuilding(BuildingDefinition def, out string reason) => CanStartBuilding(def, def.DefaultModel, out reason);
+
+        public bool CanStartBuilding(BuildingDefinition def, string model, out string reason)
         {
             if (def.ComingSoon) { reason = $"Llega en la {def.ComingSoonText}"; return false; }
             if (Progress.Level < def.UnlockLevel) { reason = $"Se desbloquea en nivel {def.UnlockLevel}"; return false; }
+            var m = def.GetModel(model);
+            if (m != null && Progress.Level < m.UnlockLevel) { reason = $"Ese modelo se desbloquea en nivel {m.UnlockLevel}"; return false; }
             if (CountOf(def) >= def.MaxCount) { reason = $"Máximo {def.MaxCount}"; return false; }
-            if (!Wallet.CanAfford(CurrencyType.Coins, def.BuildCost)) { reason = "No te alcanzan las monedas"; return false; }
+            if (!Wallet.CanAfford(CurrencyType.Coins, def.CostFor(model))) { reason = "No te alcanzan las monedas"; return false; }
             reason = null;
             return true;
         }
 
-        public bool TryBuild(BuildingDefinition def, int x, int y)
+        public bool TryBuild(BuildingDefinition def, int x, int y, string model = null)
         {
-            if (!CanStartBuilding(def, out var reason)) { GameEvents.RaiseToast(reason); return false; }
-            if (!Grid.IsAreaFree(x, y, def.Size)) { GameEvents.RaiseToast("Ese lugar está ocupado"); return false; }
-            if (!Wallet.TrySpend(CurrencyType.Coins, def.BuildCost)) { GameEvents.RaiseToast("No te alcanzan las monedas"); return false; }
+            if (string.IsNullOrEmpty(model)) model = def.DefaultModel;
+            if (!CanStartBuilding(def, model, out var reason)) { GameEvents.RaiseToast(reason); return false; }
+            if (!CanPlace(def, x, y, out reason)) { GameEvents.RaiseToast(reason); return false; }
+            if (!Wallet.TrySpend(CurrencyType.Coins, def.CostFor(model))) { GameEvents.RaiseToast("No te alcanzan las monedas"); return false; }
 
-            Spawn(def, x, y, 1, 0);
+            Spawn(def, x, y, 1, 0, model);
+            RecomputeHappiness();
             Progress.AddXp(def.BuildXp);
             GameEvents.RaiseMission(MissionKeys.Build);
             GameEvents.RaiseToast($"¡{def.DisplayName} construido! +{def.BuildXp} XP");
@@ -61,18 +177,18 @@ namespace JuegoApp
         }
 
         /// <summary>Crea el edificio en la escena (sin cobrar). Se usa al construir y al cargar la partida.</summary>
-        public Building Spawn(BuildingDefinition def, int x, int y, int level, double stored)
+        public Building Spawn(BuildingDefinition def, int x, int y, int level, double stored, string model = null)
         {
             var go = new GameObject(def.DisplayName);
             go.transform.SetParent(buildingsRoot, false);
-            go.transform.position = Grid.AreaCenter(x, y, def.Size);
+            go.transform.position = Grid.AreaCenter(x, y, def.SizeX, def.SizeZ);
             var b = go.AddComponent<Building>();
-            b.Init(def, x, y, Grid.CellSize, level, stored);
+            b.Init(def, x, y, Grid.CellSize, level, stored, model);
             if (def.Category == BuildingCategory.Restaurant) go.AddComponent<RestaurantInterior>();
             if (def.Category == BuildingCategory.Garage) go.AddComponent<GarageInterior>();
             if (def.Category == BuildingCategory.CentralBank) go.AddComponent<CentralBankInterior>();
             if (def.Category == BuildingCategory.Armory) go.AddComponent<ArmoryInterior>();
-            Grid.Occupy(b, x, y, def.Size);
+            Grid.Occupy(b, x, y, def.SizeX, def.SizeZ);
             buildings.Add(b);
             return b;
         }
@@ -84,13 +200,59 @@ namespace JuegoApp
             foreach (var bs in saves)
             {
                 var def = BuildingCatalog.Get(bs.defId);
-                if (def == null || !Grid.IsAreaFree(bs.x, bs.y, def.Size)) continue;
-                var b = Spawn(def, bs.x, bs.y, bs.level, bs.stored);
+                if (def == null) continue;
+                int x = bs.x, y = bs.y;
+                // Si el lugar guardado ya no sirve (por ejemplo cambió el tamaño), se busca el más cercano libre
+                if (!CanPlace(def, x, y))
+                {
+                    var target = def.Category == BuildingCategory.CentralBank ? CityMap.BankZone.position : new Vector2Int(x, y);
+                    if (!FindFreeSpot(def, target.x, target.y, out var spot)) continue;
+                    x = spot.x; y = spot.y;
+                }
+                var b = Spawn(def, x, y, bs.level, bs.stored, bs.model);
                 b.SkinId = bs.skinId ?? "";
                 b.DecorId = bs.decorId ?? "";
                 b.RefreshLook();
                 if (b.Interior != null && !string.IsNullOrEmpty(bs.interiorJson)) b.Interior.LoadState(bs.interiorJson);
             }
+            RecomputeHappiness();
+        }
+
+        /// <summary>
+        /// Pasa una ciudad guardada con el mapa chico de antes (20 x 20) al mapa grande de Valdoria:
+        /// la corre al centro, saca el kiosco (se elimina y se devuelve lo que costó) y el banco va a su zona.
+        /// Devuelve las monedas a devolver.
+        /// </summary>
+        public static long MigrateOldCity(List<BuildingSave> saves)
+        {
+            if (saves == null) return 0;
+            long refund = 0;
+            int shift = CityMap.Center - 10;
+            for (int i = saves.Count - 1; i >= 0; i--)
+            {
+                var bs = saves[i];
+                if (bs.defId == "kiosco") { refund += 120; saves.RemoveAt(i); continue; }
+                bs.x += shift;
+                bs.y += shift;
+                if (bs.defId == "banco_central") { bs.x = CityMap.BankZone.x + 3; bs.y = CityMap.BankZone.y + 3; }
+            }
+            return refund;
+        }
+
+        /// <summary>Saca una decoración (se devuelve la mitad de lo que costó).</summary>
+        public bool TryRemoveDecoration(Building b)
+        {
+            if (b == null || !b.Definition.IsDecoration) return false;
+            long refund = b.Definition.CostFor(b.Model) / 2;
+            buildings.Remove(b);
+            Grid.Free(b.GridX, b.GridY, b.Definition.SizeX, b.Definition.SizeZ);
+            b.gameObject.SetActive(false);
+            Destroy(b.gameObject);
+            if (refund > 0) Wallet.Add(CurrencyType.Coins, refund);
+            RecomputeHappiness();
+            GameEvents.RaiseToast($"{b.Definition.DisplayName} guardada. +{refund} monedas");
+            GameEvents.RaiseCityChanged();
+            return true;
         }
 
         /// <summary>Etapa 6: saca todos los edificios de la escena (al viajar). Antes hay que guardarlos.</summary>
@@ -99,11 +261,12 @@ namespace JuegoApp
             foreach (var b in buildings)
             {
                 if (b == null) continue;
-                Grid.Free(b.GridX, b.GridY, b.Definition.Size);
+                Grid.Free(b.GridX, b.GridY, b.Definition.SizeX, b.Definition.SizeZ);
                 b.gameObject.SetActive(false); // que no se encuentre más (Destroy recién actúa al final del cuadro)
                 Destroy(b.gameObject);
             }
             buildings.Clear();
+            Grid.ClearStreets();
         }
 
         public bool TryUpgrade(Building b)
@@ -157,8 +320,7 @@ namespace JuegoApp
         {
             foreach (var b in buildings)
             {
-                int s = b.Definition.Size;
-                if (x >= b.GridX && x < b.GridX + s && y >= b.GridY && y < b.GridY + s) return b;
+                if (x >= b.GridX && x < b.GridX + b.Definition.SizeX && y >= b.GridY && y < b.GridY + b.Definition.SizeZ) return b;
             }
             return null;
         }

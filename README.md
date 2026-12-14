@@ -1,6 +1,7 @@
 # Juego APP — Ciudad (Etapas 1 a 6)
 
-Juego de construir una ciudad en 3D, para PC y celular, hecho con **Unity**.
+Juego de construir una ciudad, para PC y celular, hecho con **Unity**. La ciudad se ve en
+**2D isométrico** con los dibujos de **Valdoria** (madera y nieve), con cámara fija: se mueve y hace zoom, no gira.
 
 En la **Etapa 1** (ciudad) podés:
 
@@ -102,7 +103,28 @@ En la **Etapa 6** (provincias y países; por ahora, para probar, todo desde el n
 
 Por ahora los interiores, las carreras y las batallas son un **boceto**; la parte visual se trabaja más adelante.
 
-Los edificios son formas simples (cubos y cilindros) a propósito: sirven para probar que el juego funciona. Más adelante se cambian por modelos 3D lindos.
+## Valdoria: la ciudad en 2D isométrico
+
+- Los edificios y la decoración usan los dibujos de Valdoria (`Assets/Resources/Valdoria`).
+  Cada edificio cambia de dibujo en los **niveles 1, 4, 7 y 10**; en los niveles del medio se suman
+  accesorios chicos (un farol y una bandera). La casa y los departamentos tienen **3 modelos** para elegir
+  al construir (flechas **<** y **>**).
+- El **mapa es de 128 x 128 casillas** y arranca vacío. El terreno se abre por anillos en los **niveles 1, 5, 10 y 15**
+  (lo que se abre más adelante se ve celeste; tocándolo te dice en qué nivel). Alrededor hay paisaje fijo:
+  río congelado con puentes, montañas con cascada, vía de tren con estación, ruta principal y molinos.
+- El **Banco Central** va en su **zona aparte** (la punta de abajo del mapa, color arena).
+- **Calles y cercos** (botón gris de abajo): son gratis. Arrastrá para dibujarlos, **Borrar** para sacarlos y
+  **Mover mapa** para moverte sin dibujar (en el celular también con dos dedos). En cada cruce aparece un **semáforo** solo.
+- **Decoración** (pestaña Decoración del menú Construir): no sube de nivel; cada una tiene **varios modelos** que se
+  desbloquean con tu nivel. Suma **felicidad** a los edificios que estén cerca y eso les da **más monedas**
+  (tope +50%). Al ubicarla te dice a cuántos edificios llega. Se puede **guardar** (sacar) y te devuelven la mitad.
+- Para ver todos los dibujos juntos, abrí la versión web con **`?demo=valdoria`** al final de la dirección
+  (por ejemplo `https://ojonarp97.github.io/Juego-APP/?demo=valdoria`). Esa ciudad de muestra no se guarda.
+- Las partidas viejas (mapa chico) se mudan solas al centro del mapa nuevo. El **kiosco se eliminó**: si tenías,
+  te devuelven lo que costó.
+- Los otros 3 países todavía usan los dibujos de Valdoria; se dibujan más adelante.
+
+Las batallas y las carreras todavía se ven con formas simples en 3D (boceto).
 
 ---
 
@@ -169,7 +191,7 @@ Al abrir, el proyecto crea automáticamente la escena **Ciudad** (en `Assets/Sce
 
 | Acción | En PC | En celular |
 | --- | --- | --- |
-| Mover la cámara | Arrastrar con clic izquierdo, o teclas W A S D / flechas | Arrastrar con un dedo |
+| Mover la cámara | Arrastrar con clic izquierdo, o teclas W A S D / flechas | Arrastrar con un dedo (dos dedos en modo calles) |
 | Acercar / alejar | Ruedita del mouse | Pellizcar con dos dedos |
 | Construir | Botón **Construir**, elegís el edificio y hacés clic en el terreno | Botón **Construir**, elegís, tocás el lugar y **Confirmar** |
 | Cancelar | Tecla Esc o clic derecho | Botón **Cancelar** |
@@ -197,19 +219,21 @@ Con el juego en Play, en el menú de arriba del editor:
 
 | Edificio | Tipo | Nivel para desbloquear | Precio | Ingreso en nivel 1 |
 | --- | --- | --- | --- | --- |
-| Casa | Casa | 1 | 50 | 5 cada 15s |
-| Kiosco | Local | 1 | 120 | 15 cada 30s |
-| Taller | Fábrica | 2 | 300 | 45 cada 60s |
-| Departamentos | Casa | 3 | 400 | 30 cada 30s |
+| Casa (1x1, 3 modelos) | Casa | 1 | 50 | 5 cada 15s |
+| Taller (2x2) | Fábrica | 2 | 300 | 45 cada 60s |
+| Departamentos (1x1, 3 modelos) | Casa | 3 | 400 | 30 cada 30s |
 | Supermercado (2x2) | Local | 4 | 900 | 90 cada 60s |
-| Fábrica (2x2) | Fábrica | 5 | 2.000 | 250 cada 2 min |
+| Fábrica (2x2) | Fábrica | 4 | 2.000 | 250 cada 2 min |
+| Centro de espionaje (2x2, máx. 1) | Especial | 1 (prueba; final: a definir) | 600 | 120 cada 90s (por ahora) |
 
 | Restaurante (2x2, máx. 3) | Local con interior | 1 (prueba; final: 6) | 300 (prueba; final: 3.000) | 300 cada 90s, más los platos |
 | Garage (2x2, máx. 1) | Garage con autos | 1 (prueba; final: 8) | 500 (prueba; final: 5.000) | 400 cada 2 min, más las carreras |
 | Banco Central (2x2, máx. 1) | Tesoro a defender | 1 (prueba; final: 10) | 400 (prueba; final: 10.000) | 200 por minuto, guarda 30 minutos |
 | Armería (2x2, máx. 1) | Ejército | 1 (prueba; final: 10) | 400 (prueba; final: 8.000) | No da monedas; las batallas sí |
 
+La decoración (18 objetos, cada uno con 4 modelos) y su felicidad también están en `BuildingCatalog.cs`.
 Los precios y las ganancias se cambian fácil en `Assets/Scripts/Buildings/BuildingCatalog.cs`.
+El plano del mapa (anillos, zona del banco, paisaje) está en `Assets/Scripts/City/CityMap.cs`.
 Los platos y las mejoras del restaurante, en `Assets/Scripts/Restaurant/RestaurantData.cs`.
 Los autos, las piezas y los circuitos, en `Assets/Scripts/Garage/GarageData.cs`.
 Las tropas, las bases enemigas y los bandidos, en `Assets/Scripts/Army/ArmyData.cs`.
