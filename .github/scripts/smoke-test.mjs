@@ -127,6 +127,13 @@ if (ok) {
   ok = check(far, 'Partida nueva vista de lejos');
 }
 
+// 5b) Partida nueva en Nova Verde ("?lugar=bosque"), de lejos: para ver los dibujos de ese país.
+if (ok) {
+  const sep = url.includes('?') ? '&' : '?';
+  const nv = await run(url + sep + 'lugar=bosque&zoom=60', { doneText: '[Juego] Juego iniciado', timeoutMs: 180000, shotFile: 'smoke-test-nova-verde.png' });
+  ok = check(nv, 'Partida nueva en Nova Verde');
+}
+
 // 6) Celular parado con el panel de un edificio abierto: que entren todos los botones.
 if (ok) {
   const sep = url.includes('?') ? '&' : '?';
