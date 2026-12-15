@@ -17,8 +17,8 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 
-async function run(pageUrl, { doneText, timeoutMs, shotFile, shotWhen }) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+async function run(pageUrl, { doneText, timeoutMs, shotFile, shotWhen, viewport }) {
+  const page = await browser.newPage({ viewport: viewport || { width: 1280, height: 720 } });
   let done = false;
   let failed = null;
   let shotPending = false;
@@ -121,6 +121,13 @@ if (ok) {
   const sep = url.includes('?') ? '&' : '?';
   const far = await run(url + sep + 'zoom=60', { doneText: '[Juego] Juego iniciado', timeoutMs: 180000, shotFile: 'smoke-test-lejos.png' });
   ok = check(far, 'Partida nueva vista de lejos');
+}
+
+// 6) Celular parado con el panel de un edificio abierto: que entren todos los botones.
+if (ok) {
+  const sep = url.includes('?') ? '&' : '?';
+  const phone = await run(url + sep + 'seleccionar=1', { doneText: '[Juego] Juego iniciado', timeoutMs: 180000, shotFile: 'smoke-test-celular.png', viewport: { width: 390, height: 844 } });
+  ok = check(phone, 'Celular con el panel del edificio');
 }
 
 await browser.close();

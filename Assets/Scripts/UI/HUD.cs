@@ -238,7 +238,11 @@ namespace JuegoApp
 
             var row = UIFactory.Rect("Botones", panel.transform);
             row.Place(new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(830, 64));
-            UIFactory.Horizontal(row.gameObject, 10, 0).childForceExpandWidth = true;
+            infoGrid = row.gameObject.AddComponent<GridLayoutGroup>();
+            infoGrid.spacing = new Vector2(8, 8);
+            infoGrid.childAlignment = TextAnchor.MiddleCenter;
+            infoGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            infoRow = row;
             upgradeBtn = UIFactory.Button("Mejorar", row, "Mejorar", UIFactory.GreenColor, OnUpgrade, 20);
             collectBtn = UIFactory.Button("Recolectar", row, "Recolectar", UIFactory.ButtonColor, OnCollect, 20);
             interiorBtn = UIFactory.Button("Interior", row, "Entrar", UIFactory.DisabledColor, OnInterior, 20);
@@ -248,6 +252,44 @@ namespace JuegoApp
             demolishBtn = UIFactory.Button("Demoler", row, "Demoler", UIFactory.RedColor, OnDemolish, 20);
 
             infoPanel = panel.gameObject;
+            infoRect = panel.rectTransform;
+            LayoutInfoPanel();
+        }
+
+        GridLayoutGroup infoGrid;
+        RectTransform infoRow, infoRect;
+        float infoLayoutWidth = -1;
+
+        /// <summary>
+        /// Acomoda el panel del edificio al ancho de la pantalla: en la compu los botones van en una fila;
+        /// en el celular parado, el panel se angosta y los botones van en dos filas para que entren todos.
+        /// </summary>
+        void LayoutInfoPanel()
+        {
+            if (infoRect == null) return;
+            var canvasRect = (RectTransform)infoRect.parent;
+            float avail = canvasRect != null && canvasRect.rect.width > 0 ? canvasRect.rect.width : 1280f;
+            if (Mathf.Abs(avail - infoLayoutWidth) < 1f) return;
+            infoLayoutWidth = avail;
+            float w = Mathf.Min(860f, avail - 16f);
+            bool narrow = w < 820f;
+            int cols = narrow ? 4 : 7;
+            int rows = narrow ? 2 : 1;
+            float rowW = w - 24f;
+            float btnH = narrow ? 56f : 64f;
+            infoGrid.constraintCount = cols;
+            infoGrid.cellSize = new Vector2((rowW - infoGrid.spacing.x * (cols - 1)) / cols, btnH);
+            float rowH = rows * btnH + (rows - 1) * infoGrid.spacing.y;
+            infoRow.sizeDelta = new Vector2(rowW, rowH);
+            infoRect.sizeDelta = new Vector2(w, 236f + rowH);
+            infoTitle.rectTransform.sizeDelta = new Vector2(w - 80f, 38);
+            infoBody.rectTransform.sizeDelta = new Vector2(w - 40f, 160);
+            infoTitle.resizeTextForBestFit = true; infoTitle.resizeTextMinSize = 16; infoTitle.resizeTextMaxSize = 28;
+            infoBody.resizeTextForBestFit = true; infoBody.resizeTextMinSize = 12; infoBody.resizeTextMaxSize = 20;
+            foreach (var t in infoRow.GetComponentsInChildren<Text>(true))
+            {
+                t.resizeTextForBestFit = true; t.resizeTextMinSize = 11; t.resizeTextMaxSize = 20;
+            }
         }
 
         void BuildPlaceBar(Transform root)
@@ -638,6 +680,7 @@ namespace JuegoApp
             bool portrait = Screen.height > Screen.width;
             var reference = portrait ? new Vector2(720, 1280) : new Vector2(1280, 720);
             if (scaler.referenceResolution != reference) scaler.referenceResolution = reference;
+            LayoutInfoPanel();
         }
     }
 }
