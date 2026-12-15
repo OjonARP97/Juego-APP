@@ -50,6 +50,7 @@ namespace JuegoApp
         {
             if (instance != null) return;
             GarageScreen.Hide();
+            GarageView3D.Suspend();
             var go = new GameObject("Carrera");
             instance = go.AddComponent<RaceManager>();
             instance.Setup(garage, circuit, mode, autopilot);
@@ -70,7 +71,7 @@ namespace JuegoApp
             var myCar = garage.SelectedCar;
             int n = track.Count;
             var myColor = GameManager.Instance != null && GameManager.Instance.Cosmetics != null
-                ? GameManager.Instance.Cosmetics.CarColor(myCar.Color) : myCar.Color; // Etapa 5: pintura de cofre
+                ? GameManager.Instance.Cosmetics.CarColor(garage.CarColor(myCar)) : garage.CarColor(myCar); // Etapa 5: pintura de cofre
             player = SpawnCar(garage.StatsOf(myCar), myColor, n - 1, -track.Width * 0.22f, "Vos", true);
             if (mode == RaceMode.Bots)
             {
@@ -314,7 +315,7 @@ namespace JuegoApp
             if (!finished && phase != Phase.Finished) GameEvents.RaiseToast("Saliste de la carrera (sin premio)");
             var g = garage;
             Cleanup();
-            if (g != null) GarageScreen.Show(g);
+            if (g != null) GarageView3D.Show(g);
         }
 
         void Cleanup()

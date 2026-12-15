@@ -141,7 +141,11 @@ namespace JuegoApp
             if (url.Contains("prueba=garage-celular") || url.Contains("prueba=carrera-celular"))
             {
                 TestMode = true;
-                StartCoroutine(SelfTest.RunGaragePhoneShots(this, url.Contains("prueba=carrera-celular")));
+                var st = url.Contains("estacion=auto") ? GarageStation.Car
+                       : url.Contains("estacion=herramientas") ? GarageStation.Tools
+                       : url.Contains("estacion=mesa") ? GarageStation.Workbench
+                       : url.Contains("estacion=carreras") ? GarageStation.Races : GarageStation.Overview;
+                StartCoroutine(SelfTest.RunGaragePhoneShots(this, url.Contains("prueba=carrera-celular"), st));
             }
             else if (url.Contains("prueba=carrera"))
             {

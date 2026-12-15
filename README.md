@@ -22,7 +22,14 @@ En la **Etapa 2** (restaurante; por ahora, para probar, se puede construir desde
 
 En la **Etapa 3** (garage; por ahora, para probar, se puede construir desde el nivel 1 por 500 monedas) podés:
 
-- Construir un **garage** y **abrirlo** (botón naranja "Abrir garage").
+- Construir un **garage** y **abrirlo** (botón naranja "Abrir garage"). Adentro se ve el **Taller de Valdoria** en 3D
+  (ladrillo, madera, nieve y montañas por el portón). Tocás una cosa, o un botón de la barra de abajo
+  (Vista general, Auto, Herramientas, Mesa de trabajo, Carreras), y la cámara viaja hasta ahí y se abre su panel:
+  - **Auto**: cambiar o comprar auto (flechas), pintura, rendimiento, faros, acelerar el motor y mejoras mecánicas.
+  - **Panel de herramientas**: comprar y equipar una herramienta (más barato mejorar, más monedas o repuestos por carrera, fabricar más barato).
+  - **Mesa de trabajo**: fabricar piezas con monedas y **repuestos** (se ganan corriendo); quedan puestas en todos tus autos.
+  - **Carreras** (cartelera de la pared) y el **micro y el avión** (afuera, en la nieve).
+  Arrastrando se gira un poco la vista.
 - **Comprar autos**: Compacto (de regalo), Camioneta, Sedán y Coupé deportiva. Cada uno tiene
   velocidad, aceleración, giro y agarre fuera de la pista distintos.
 - **Mejorar las piezas** de cada auto: Motor, Turbo, Neumáticos y Suspensión.

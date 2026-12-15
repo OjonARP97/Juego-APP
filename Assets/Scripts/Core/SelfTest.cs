@@ -23,12 +23,28 @@ namespace JuegoApp
 
             garage.Open(b);
             yield return new WaitForSeconds(0.5f);
-            if (!GarageScreen.IsOpen) Debug.LogError("[Prueba] No se abrió la pantalla del garage");
+            if (!GarageView3D.IsOpen) Debug.LogError("[Prueba] No se abrió el garage en 3D");
+            // Tocar cada cosa del taller tiene que llevar la cámara ahí y abrir su panel
+            foreach (var st in new[] { GarageStation.Car, GarageStation.Tools, GarageStation.Workbench, GarageStation.Races, GarageStation.Vehicles })
+            {
+                if (!GarageView3D.DebugTap(st)) Debug.LogError("[Prueba] No se pudo tocar en el garage: " + st);
+                yield return null;
+            }
+            GarageView3D.GoTo(GarageStation.Overview);
+            yield return null;
 
             gm.Wallet.Add(CurrencyType.Coins, 100000);
             var sedan = GarageCatalog.GetCar("sedan");
             if (!garage.TryBuyCar(sedan)) Debug.LogError("[Prueba] No se pudo comprar el sedán");
             if (!garage.TryUpgradePart(sedan, GarageCatalog.Parts[0])) Debug.LogError("[Prueba] No se pudo mejorar el motor");
+            // Taller: pintura, herramienta y una pieza de la mesa de trabajo
+            garage.SetPaint(sedan, GarageCatalog.Paints[2]);
+            if (garage.CarColor(sedan) != GarageCatalog.Paints[2].Color) Debug.LogError("[Prueba] No se pintó el auto");
+            float before = garage.StatsOf(sedan).Accel;
+            if (!garage.TryEquipTool(GarageCatalog.GetTool("analizador"))) Debug.LogError("[Prueba] No se pudo comprar la herramienta");
+            if (!garage.TryCraft(GarageCatalog.GetRecipe("inyeccion"))) Debug.LogError("[Prueba] No se pudo fabricar en la mesa de trabajo");
+            if (garage.StatsOf(sedan).Accel <= before) Debug.LogError("[Prueba] La pieza fabricada no mejoró el auto");
+            GarageView3D.GoTo(GarageStation.Car);
             yield return new WaitForSeconds(0.5f);
 
             // Cada circuito se tiene que poder armar
@@ -57,7 +73,7 @@ namespace JuegoApp
             yield return new WaitForSeconds(1f);
             rm.End(true);
             yield return new WaitForSeconds(0.5f);
-            if (!GarageScreen.IsOpen) Debug.LogError("[Prueba] No se volvió al garage después de la carrera");
+            if (!GarageView3D.IsOpen) Debug.LogError("[Prueba] No se volvió al garage después de la carrera");
 
             // Contrarreloj
             RaceManager.StartRace(garage, GarageCatalog.Circuits[2], RaceMode.TimeTrial, autopilot: true);
@@ -80,7 +96,7 @@ namespace JuegoApp
         /// Capturas del garage en el celular: "?prueba=garage-celular" abre la pantalla del garage,
         /// y "?prueba=carrera-celular" arranca una carrera con piloto automático. No guarda nada.
         /// </summary>
-        public static IEnumerator RunGaragePhoneShots(GameManager gm, bool race)
+        public static IEnumerator RunGaragePhoneShots(GameManager gm, bool race, GarageStation station = GarageStation.Overview)
         {
             yield return new WaitForSeconds(1f);
             var b = SpawnSomewhere(gm, "garage");
@@ -91,8 +107,13 @@ namespace JuegoApp
             yield return new WaitForSeconds(1.5f);
             if (!race)
             {
+                if (station != GarageStation.Overview)
+                {
+                    GarageView3D.GoTo(station);
+                    yield return new WaitForSeconds(2f); // que la cámara llegue
+                }
                 Debug.Log("[Juego] Garage celular: foto");
-                yield return new WaitForSeconds(2f);
+                yield return new WaitForSecondsRealtime(25f); // la captura tarda en el navegador de prueba
                 Debug.Log("[Juego] Garage celular listo");
                 yield break;
             }
@@ -310,6 +331,8 @@ namespace JuegoApp
         {
             Debug.Log("[Juego] Prueba: armando banco y armería");
             GarageScreen.Hide();
+            GarageView3D.CloseIfOpen();
+            yield return null;
             var bankB = SpawnSomewhere(gm, "banco_central");
             var armB = SpawnSomewhere(gm, "armeria");
             var bank = bankB != null ? bankB.GetComponent<CentralBankInterior>() : null;

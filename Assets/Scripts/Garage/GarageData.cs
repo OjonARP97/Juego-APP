@@ -162,6 +162,103 @@ namespace JuegoApp
         }
 
         static int Lvl(IList<int> levels, CarPart p) => levels != null && (int)p < levels.Count ? levels[(int)p] : 1;
+
+        // ================= Taller: pintura, herramientas y mesa de trabajo =================
+
+        /// <summary>Pinturas para el auto (gratis, se elige en la estación del auto).</summary>
+        public static readonly List<PaintDefinition> Paints = new List<PaintDefinition>
+        {
+            new PaintDefinition { Id = "rojo", DisplayName = "Rojo rally", Color = new Color(0.78f, 0.2f, 0.17f), Stripe = true },
+            new PaintDefinition { Id = "artico", DisplayName = "Camuflaje ártico", Color = new Color(0.8f, 0.84f, 0.78f) },
+            new PaintDefinition { Id = "azul", DisplayName = "Azul alpino", Color = new Color(0.15f, 0.39f, 0.92f), Stripe = true },
+            new PaintDefinition { Id = "verde", DisplayName = "Verde militar", Color = new Color(0.29f, 0.36f, 0.28f) },
+            new PaintDefinition { Id = "crema", DisplayName = "Crema clásico", Color = new Color(0.9f, 0.87f, 0.78f), Stripe = true },
+        };
+
+        /// <summary>
+        /// Herramientas del panel. Se compran una vez y se equipa una sola a la vez (su ayuda vale mientras esté equipada).
+        /// </summary>
+        public static readonly List<ToolDefinition> Tools = new List<ToolDefinition>
+        {
+            new ToolDefinition { Id = "llave", DisplayName = "Llave dinamométrica", Price = 0, Effect = ToolEffect.CheaperUpgrades,
+                Bonus = "Mejoras 10% más baratas", Description = "Acero templado, calibrada para motores y culatas. Viene con el garage." },
+            new ToolDefinition { Id = "analizador", DisplayName = "Analizador de encendido", Price = 1500, Effect = ToolEffect.MoreRaceCoins,
+                Bonus = "+15% de monedas en carreras", Description = "Revisa turbo, mezcla y bujías antes de largar." },
+            new ToolDefinition { Id = "crique", DisplayName = "Crique hidráulico", Price = 1200, Effect = ToolEffect.MoreSpares,
+                Bonus = "+2 repuestos por carrera", Description = "Levanta el auto rápido para revisar y juntar piezas sueltas." },
+            new ToolDefinition { Id = "soldador", DisplayName = "Soldador de taller", Price = 3200, Effect = ToolEffect.CheaperCrafting,
+                Bonus = "Fabricar 25% más barato", Description = "Suelda chasis y escapes en la mesa de trabajo." },
+        };
+
+        /// <summary>
+        /// Piezas que se fabrican en la mesa de trabajo con monedas y repuestos. Se fabrican una vez y
+        /// quedan puestas en todos tus autos.
+        /// </summary>
+        public static readonly List<RecipeDefinition> Recipes = new List<RecipeDefinition>
+        {
+            new RecipeDefinition { Id = "admision", Category = "Motor", DisplayName = "Admisión de montaña", Coins = 900, Spares = 6,
+                Bonus = "+5% velocidad y +5% aceleración", Description = "Toma de aire con filtro de alto caudal.",
+                TopSpeed = 0.05f, Accel = 0.05f },
+            new RecipeDefinition { Id = "frenos", Category = "Manejo", DisplayName = "Frenos ventilados de rally", Coins = 1400, Spares = 8,
+                Bonus = "+10% de giro", Description = "Discos ranurados para doblar más fuerte.", Handling = 0.10f },
+            new RecipeDefinition { Id = "inyeccion", Category = "Electrónica", DisplayName = "Módulo de inyección", Coins = 1800, Spares = 10,
+                Bonus = "+10% aceleración", Description = "Ajusta el turbo para salir más rápido.", Accel = 0.10f },
+            new RecipeDefinition { Id = "cadenas", Category = "Ruedas", DisplayName = "Cubiertas con clavos", Coins = 1100, Spares = 7,
+                Bonus = "+10% fuera de la pista", Description = "Agarran en la tierra y en la nieve.", Offroad = 0.10f },
+        };
+
+        public static ToolDefinition GetTool(string id) => Tools.Find(t => t.Id == id);
+        public static RecipeDefinition GetRecipe(string id) => Recipes.Find(r => r.Id == id);
+
+        /// <summary>Suma lo de las piezas fabricadas en la mesa de trabajo.</summary>
+        public static CarStats WithCrafted(CarStats s, IList<string> crafted)
+        {
+            if (crafted == null) return s;
+            float sp = 0, ac = 0, ha = 0, of = 0;
+            foreach (var id in crafted)
+            {
+                var r = GetRecipe(id);
+                if (r == null) continue;
+                sp += r.TopSpeed; ac += r.Accel; ha += r.Handling; of += r.Offroad;
+            }
+            s.TopSpeed *= 1f + sp;
+            s.Accel *= 1f + ac;
+            s.Handling *= 1f + ha;
+            s.OffroadGrip = Mathf.Min(0.95f, s.OffroadGrip + of);
+            return s;
+        }
+    }
+
+    public class PaintDefinition
+    {
+        public string Id;
+        public string DisplayName;
+        public Color Color;
+        public bool Stripe; // Lleva franjas blancas
+    }
+
+    public enum ToolEffect { CheaperUpgrades, MoreRaceCoins, MoreSpares, CheaperCrafting }
+
+    public class ToolDefinition
+    {
+        public string Id;
+        public string DisplayName;
+        public string Bonus;
+        public string Description;
+        public long Price;
+        public ToolEffect Effect;
+    }
+
+    public class RecipeDefinition
+    {
+        public string Id;
+        public string Category;
+        public string DisplayName;
+        public string Bonus;
+        public string Description;
+        public long Coins;
+        public int Spares;
+        public float TopSpeed, Accel, Handling, Offroad; // Cuánto suma (0.05 = +5%)
     }
 
     /// <summary>Lo que se guarda del garage (va dentro de BuildingSave.interiorJson).</summary>
@@ -174,6 +271,13 @@ namespace JuegoApp
         public List<CircuitRecord> records = new List<CircuitRecord>();
         public int racesRun;
         public int racesWon;
+
+        // Taller (versión 2)
+        // PRUEBA: empezás con 28 repuestos para poder fabricar enseguida. Valor pensado para el juego final: 5.
+        public int spares = 28;
+        public List<string> tools = new List<string>();   // Herramientas compradas
+        public string equippedTool = "llave";
+        public List<string> crafted = new List<string>(); // Piezas fabricadas en la mesa de trabajo
     }
 
     [Serializable]
@@ -181,6 +285,7 @@ namespace JuegoApp
     {
         public string carId;
         public List<int> partLevels = new List<int>(); // Un nivel por CarPart (empiezan en 1)
+        public string paintId = "";                    // Pintura elegida ("" = la de fábrica)
     }
 
     /// <summary>Récords de contrarreloj de un circuito (en segundos; 0 = sin récord).</summary>
