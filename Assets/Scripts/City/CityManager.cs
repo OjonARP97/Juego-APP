@@ -45,6 +45,7 @@ namespace JuegoApp
         {
             int w = def.SizeX, d = def.SizeZ;
             bool bank = def.Category == BuildingCategory.CentralBank;
+            bool fort = bank || def.IsDefense; // va dentro de la fortaleza
             for (int i = 0; i < w; i++)
                 for (int j = 0; j < d; j++)
                 {
@@ -52,8 +53,9 @@ namespace JuegoApp
                     if (!Grid.InBounds(cx, cy)) { reason = "Fuera del mapa"; return false; }
                     bool inBankZone = CityMap.IsBankZone(cx, cy);
                     if (bank && !inBankZone) { reason = "El Banco Central va dentro de la fortaleza"; return false; }
-                    if (!bank && inBankZone) { reason = "Esa zona es solo para el Banco Central"; return false; }
-                    if (!bank)
+                    if (def.IsDefense && !inBankZone) { reason = "Las defensas van dentro de la fortaleza, alrededor del banco"; return false; }
+                    if (!fort && inBankZone) { reason = "La fortaleza es solo para el Banco Central y sus defensas"; return false; }
+                    if (!fort)
                     {
                         int lvl = CityMap.UnlockLevelAt(cx, cy);
                         if (lvl < 0) { reason = "Ahí no se construye: es paisaje"; return false; }

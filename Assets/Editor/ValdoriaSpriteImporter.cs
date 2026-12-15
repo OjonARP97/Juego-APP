@@ -44,6 +44,7 @@ namespace JuegoApp.EditorTools
             {
                 Vector2? pivot = null;
                 if (path.Contains("/Gemini/Props/")) pivot = new Vector2(0.5f, 0.07f);
+                else if (path.Contains("/Gemini/Defensas/")) pivot = new Vector2(0.5f, 0.06f);
                 else if (path.Contains("/Gemini/Autos/auto-")) pivot = new Vector2(0.5f, 0.3f);
                 else if (path.Contains("/Gemini/Autos/")) pivot = new Vector2(0.5f, 0.04f);
                 if (pivot.HasValue)
