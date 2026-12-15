@@ -531,9 +531,7 @@ namespace JuegoApp
                 bool ok = city.CanStartBuilding(def, bestModel, out var reason);
                 string head = $"<b>{def.DisplayName}</b>\n";
                 string price = $"Precio: {UIUtil.Money(def.CostFor(bestModel))}\n";
-                string income = def.IsDefense
-                    ? $"+{def.Defense} de defensa del banco\n"
-                    : def.IsDecoration
+                string income = def.IsDecoration
                     ? $"+{def.HappinessFor(bestModel)}% monedas cerca\n"
                     : def.IncomePerCycle > 0
                         ? $"+{UIUtil.Money(def.IncomePerCycle)} cada {UIUtil.Duration(def.CycleSeconds)}\n"
@@ -560,10 +558,6 @@ namespace JuegoApp
             {
                 infoTitle.text = d.DisplayName;
                 infoBody.supportRichText = true;
-                if (d.IsDefense)
-                    infoBody.text = $"Defensa del Banco Central.\n<color=#7CE38B>+{d.Defense} de poder de defensa</color> contra los bandidos.\n" +
-                                    $"Todas tus defensas juntas suman +{CentralBankInterior.DefenseBuildings}.";
-                else
                 infoBody.text = $"{d.GetModel(b.Model)?.Name}\nLa decoración no sube de nivel: suma felicidad al barrio.\n" +
                                 $"<color=#7CE38B>+{d.HappinessFor(b.Model)}% de monedas</color> a los edificios que estén a " +
                                 $"{d.HappinessRadius} casillas o menos (tope +{BuildingCatalog.MaxHappiness}%).\n" +

@@ -57,6 +57,8 @@ namespace JuegoApp
                 state = new BankState();
             }
             if (state.lastRaidText == null) state.lastRaidText = "";
+            if (string.IsNullOrEmpty(state.scenario)) state.scenario = "fortaleza";
+            if (state.defenses == null) state.defenses = new System.Collections.Generic.List<DefensePlacement>();
             Changed?.Invoke();
         }
 
@@ -71,17 +73,65 @@ namespace JuegoApp
         public int RaidsLost => state.raidsLost;
         public long TotalStolen => state.totalStolen;
 
-        /// <summary>Poder de las defensas construidas dentro de la fortaleza (torres, murallas, ballestas...).</summary>
-        public static int DefenseBuildings
+        // ================= Escenario de defensa =================
+        // Los bandidos no entran a tu pueblo: atacan el escenario que armaste adentro del banco.
+
+        public DefenseScenario Scenario => DefenseCatalog.GetScenario(state.scenario);
+        public System.Collections.Generic.IReadOnlyList<DefensePlacement> Defenses => state.defenses;
+
+        public int DefensesPower
         {
             get
             {
-                var city = GameManager.Instance != null ? GameManager.Instance.City : null;
-                if (city == null) return 0;
-                int sum = 0;
-                foreach (var b in city.Buildings) if (b != null && b.Definition.IsDefense) sum += b.Definition.Defense;
-                return sum;
+                int p = 0;
+                foreach (var d in state.defenses) { var t = DefenseCatalog.Get(d.id); if (t != null) p += t.Power; }
+                return p;
             }
+        }
+
+        public DefenseType DefenseAt(int slot)
+        {
+            foreach (var d in state.defenses) if (d.slot == slot) return DefenseCatalog.Get(d.id);
+            return null;
+        }
+
+        /// <summary>Pone una defensa en un lugar libre del escenario (se paga con monedas).</summary>
+        public bool TryPlaceDefense(int slot, DefenseType t, out string reason)
+        {
+            reason = null;
+            if (t == null) { reason = "Elegí una defensa"; return false; }
+            if (!Scenario.HasSlot(slot)) { reason = "Ese lugar no se usa en este escenario"; return false; }
+            if (DefenseAt(slot) != null) { reason = "Ese lugar ya tiene una defensa"; return false; }
+            var gm = GameManager.Instance;
+            if (gm.Progress.Level < t.UnlockLevel) { reason = $"Se abre en nivel {t.UnlockLevel}"; return false; }
+            if (!gm.Wallet.TrySpend(CurrencyType.Coins, t.Cost)) { reason = "No te alcanzan las monedas"; return false; }
+            state.defenses.Add(new DefensePlacement { slot = slot, id = t.Id });
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Saca una defensa y devuelve lo que costó.</summary>
+        public bool RemoveDefense(int slot)
+        {
+            int i = state.defenses.FindIndex(d => d.slot == slot);
+            if (i < 0) return false;
+            var t = DefenseCatalog.Get(state.defenses[i].id);
+            state.defenses.RemoveAt(i);
+            if (t != null) GameManager.Instance.Wallet.Add(CurrencyType.Coins, t.Cost);
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Cambia de escenario: las defensas que no entran en el nuevo se sacan y se devuelve lo que costaron.</summary>
+        public void SetScenario(string id)
+        {
+            var sc = DefenseCatalog.GetScenario(id);
+            if (sc.Id == state.scenario) return;
+            if (GameManager.Instance.Progress.Level < sc.UnlockLevel) return;
+            state.scenario = sc.Id;
+            for (int i = state.defenses.Count - 1; i >= 0; i--)
+                if (!sc.HasSlot(state.defenses[i].slot)) RemoveDefense(state.defenses[i].slot);
+            Changed?.Invoke();
         }
 
         /// <summary>Tu ejército (si tenés armería), la torreta del banco y las defensas de la fortaleza, en un solo número.</summary>
@@ -91,7 +141,7 @@ namespace JuegoApp
             {
                 var armory = ArmoryInterior.Find();
                 int army = armory != null ? armory.Power : 0;
-                return army + Mathf.RoundToInt(Mathf.Sqrt(BankHp * TurretDamage) * 1.5f) + DefenseBuildings;
+                return army + Mathf.RoundToInt(Mathf.Sqrt(BankHp * TurretDamage) * 1.5f) + DefensesPower;
             }
         }
 
@@ -142,7 +192,9 @@ namespace JuegoApp
         BattleSim NewRaidBattle(int seed)
         {
             var armory = ArmoryInterior.Find();
-            return new BattleSim(NextRaidArmy, armory != null ? armory.Army() : null, BankHp, TurretDamage, seed);
+            var sim = new BattleSim(NextRaidArmy, armory != null ? armory.Army() : null, BankHp, TurretDamage, seed);
+            sim.AddStructures(state.defenses);
+            return sim;
         }
 
         /// <summary>Resuelve un ataque de bandidos sin mirarlo. En defensa no se pierden tropas.</summary>
@@ -176,11 +228,11 @@ namespace JuegoApp
         {
             CentralBankScreen.Hide();
             var sim = NewRaidBattle(Environment.TickCount);
-            BattleView.Show(sim, "Simulacro: bandidos atacan tu banco", new Color(0.4f, 0.55f, 0.35f), false, speed,
+            BattleView.Show(sim, "Simulacro: bandidos atacan tu banco (" + Scenario.Name + ")", Scenario.Ground, false, speed,
                 s => s.AttackersWon
                     ? "Los bandidos ganaron el simulacro.\nEntrená más tropas o mejorá el banco."
                     : "¡Tu defensa aguantó el simulacro!",
-                () => CentralBankScreen.Show(this));
+                () => CentralBankScreen.Show(this), Scenario);
         }
 
         /// <summary>Para probar: que los bandidos lleguen ya.</summary>

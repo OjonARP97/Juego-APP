@@ -13,7 +13,8 @@ namespace JuegoApp
 
         CentralBankInterior current;
         Text summaryText, defenseText, raidText;
-        Button drillBtn, armoryBtn, raidNowBtn;
+        Button drillBtn, armoryBtn, raidNowBtn, setupBtn;
+        Text setupInfo;
 
         public static bool IsOpen => instance != null && instance.Visible;
 
@@ -57,6 +58,11 @@ namespace JuegoApp
             Title("Defensa");
             defenseText = Paragraph("", 120, 18);
 
+            Title("Escenario de defensa");
+            var (sInfo, sBtn, _) = Row("Escenario", 84, OpenSetup);
+            setupInfo = sInfo;
+            setupBtn = sBtn;
+
             Title("Bandidos");
             raidText = Paragraph("", 110, 18);
 
@@ -70,6 +76,15 @@ namespace JuegoApp
             Paragraph("Mejorá el banco desde la ciudad (botón Mejorar) para que tenga más vida y una torreta más fuerte.\n" +
                       "Recolectá seguido: los bandidos solo se llevan lo que el banco tiene guardado.\n" +
                       "Los ataques de otros jugadores llegan con el modo online.", 80, 16);
+        }
+
+        void OpenSetup()
+        {
+            var b = current;
+            if (b == null) return;
+            HideRoot();
+            OnClose();
+            DefenseSetupScreen.Show(b);
         }
 
         void OpenArmory()
@@ -94,7 +109,7 @@ namespace JuegoApp
 
             var armory = ArmoryInterior.Find();
             defenseText.text =
-                $"Vida del banco: {current.BankHp:0}   Torreta: {current.TurretDamage:0} de daño\n" +
+                $"Vida del banco: {current.BankHp:0}   Torreta: {current.TurretDamage:0} de daño   Defensas del escenario: +{current.DefensesPower}\n" +
                 (armory != null
                     ? $"Tu ejército: {armory.UsedSpace}/{armory.Capacity} lugares, poder {armory.Power}\n"
                     : "<color=#FFC857>No tenés armería: solo defiende la torreta.</color>\n") +
@@ -109,6 +124,10 @@ namespace JuegoApp
                 $"Defendidos: {current.RaidsDefended}   Perdidos: {current.RaidsLost}   Te robaron en total: {UIUtil.Money(current.TotalStolen)}\n" +
                 (string.IsNullOrEmpty(current.LastRaidText) ? "Todavía no hubo ataques." : "Último ataque: " + current.LastRaidText);
 
+            setupInfo.supportRichText = true;
+            setupInfo.text = $"Los bandidos no entran a tu pueblo: atacan el escenario que armás acá.\n" +
+                             $"Escenario: <b>{current.Scenario.Name}</b>   Defensas puestas: {current.Defenses.Count} (+{current.DefensesPower} de poder)";
+            SetButton(setupBtn, "Armar defensa", true, new Color(0.95f, 0.6f, 0.15f));
             SetButton(drillBtn, "Mirar simulacro\n(no pasa nada)", true, UIFactory.GreenColor);
             SetButton(armoryBtn, armory != null ? "Ir a la armería" : "Sin armería", armory != null, UIFactory.ButtonColor);
             SetButton(raidNowBtn, "Bandidos ya", true, new Color(0.5f, 0.2f, 0.6f));

@@ -21,14 +21,16 @@ namespace JuegoApp
         public class Fighter
         {
             public int Team;
-            public UnitDefinition Unit;  // null = el banco (estructura)
+            public UnitDefinition Unit;  // null = estructura (el banco o una defensa)
+            public DefenseType Structure; // Defensa del escenario (torre, muralla...)
             public int Level = 1;
             public float Hp, MaxHp, Damage, Range, Speed, Interval;
             public float Cooldown;
             public Vector2 Pos, Home;
             public Fighter Target;
             public bool Alive => Hp > 0;
-            public bool IsBank => Unit == null;
+            public bool IsBank => Unit == null && Structure == null;
+            public bool IsStatic => Unit == null; // no se mueve (banco o defensa)
             public float LastHitTime = -10f;
         }
 
@@ -59,6 +61,23 @@ namespace JuegoApp
             Spawn(defenders, Defenders, new Vector2(18, 0), 8f);
         }
 
+        /// <summary>Pone las defensas del escenario (del lado del banco).</summary>
+        public void AddStructures(IEnumerable<DefensePlacement> placements)
+        {
+            if (placements == null) return;
+            foreach (var p in placements)
+            {
+                var t = DefenseCatalog.Get(p.id);
+                if (t == null) continue;
+                var pos = DefenseCatalog.SlotPos(p.slot);
+                Fighters.Add(new Fighter
+                {
+                    Team = Defenders, Structure = t, Hp = t.Hp, MaxHp = t.Hp, Damage = t.Damage, Range = t.Range,
+                    Speed = 0, Interval = t.Interval, Pos = pos, Home = pos, Cooldown = Rand(0, t.Interval),
+                });
+            }
+        }
+
         void Spawn(IEnumerable<UnitCount> army, int team, Vector2 center, float spread)
         {
             if (army == null) return;
@@ -87,7 +106,7 @@ namespace JuegoApp
         public int AliveCount(int team, bool includeBank = false)
         {
             int n = 0;
-            foreach (var f in Fighters) if (f.Team == team && f.Alive && (includeBank || !f.IsBank)) n++;
+            foreach (var f in Fighters) if (f.Team == team && f.Alive && (includeBank ? f.Structure == null : !f.IsStatic)) n++;
             return n;
         }
 
@@ -97,7 +116,7 @@ namespace JuegoApp
             var d = new Dictionary<string, int>();
             foreach (var f in Fighters)
             {
-                if (f.Team != team || f.IsBank || !f.Alive) continue;
+                if (f.Team != team || f.IsStatic || !f.Alive) continue;
                 d.TryGetValue(f.Unit.Id, out int n);
                 d[f.Unit.Id] = n + 1;
             }
@@ -115,8 +134,8 @@ namespace JuegoApp
                 if (!f.Alive) continue;
                 f.Cooldown -= dt;
 
-                if (f.Target == null || !f.Target.Alive || (f.Team == Defenders && !InAggro(f.Target)) ||
-                    (f.IsBank && Vector2.Distance(f.Pos, f.Target.Pos) > f.Range))
+                if (f.Target == null || !f.Target.Alive || (f.Team == Defenders && !f.IsStatic && !InAggro(f.Target)) ||
+                    (f.IsStatic && Vector2.Distance(f.Pos, f.Target.Pos) > f.Range))
                     f.Target = FindTarget(f);
 
                 if (f.Target == null)
@@ -127,7 +146,8 @@ namespace JuegoApp
                 }
 
                 float dist = Vector2.Distance(f.Pos, f.Target.Pos);
-                float reach = f.Range + (f.Target.IsBank ? 2.5f : 0.4f);
+                float reach = f.Range + (f.Target.IsBank ? 2.5f : f.Target.Structure != null ? 1.8f : 0.4f);
+                if (f.IsStatic && f.Damage <= 0) continue; // murallas y barricadas no disparan
                 if (dist > reach)
                 {
                     if (f.Speed > 0) MoveTowards(f, f.Target.Pos, reach * 0.9f, dt);
@@ -168,15 +188,16 @@ namespace JuegoApp
 
         Fighter FindTarget(Fighter f)
         {
+            if (f.IsStatic && f.Damage <= 0) return null;
             Fighter best = null;
             float bestD = float.MaxValue;
             foreach (var o in Fighters)
             {
                 if (!o.Alive || o.Team == f.Team) continue;
-                if (f.Team == Defenders && !InAggro(o)) continue;
+                if (f.Team == Defenders && !f.IsStatic && !InAggro(o)) continue;
                 float d = Vector2.Distance(f.Pos, o.Pos);
                 if (o.IsBank) d += 6f; // Prefieren pelear con las tropas que tienen cerca antes que con el banco
-                if (f.IsBank && d > f.Range) continue;
+                if (f.IsStatic && d > f.Range) continue;
                 if (d < bestD) { bestD = d; best = o; }
             }
             return best;
@@ -196,11 +217,11 @@ namespace JuegoApp
             for (int i = 0; i < Fighters.Count; i++)
             {
                 var a = Fighters[i];
-                if (!a.Alive || a.IsBank) continue;
+                if (!a.Alive || a.IsStatic) continue;
                 for (int j = i + 1; j < Fighters.Count; j++)
                 {
                     var b = Fighters[j];
-                    if (!b.Alive || b.IsBank) continue;
+                    if (!b.Alive || b.IsStatic) continue;
                     float min = 0.5f * (a.Unit.Scale + b.Unit.Scale);
                     var delta = a.Pos - b.Pos;
                     float d = delta.magnitude;

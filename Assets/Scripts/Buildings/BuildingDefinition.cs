@@ -54,7 +54,6 @@ namespace JuegoApp
         public ModelOption[] Models;   // Modelos para elegir (null = uno solo)
         public int Happiness;          // Decoración: % de monedas que suma a los edificios cerca
         public int HappinessRadius;    // Decoración: hasta cuántas casillas llega
-        public int Defense;            // Defensas del banco: poder que suma (solo se ponen dentro de la fortaleza)
         public int UnlockLevel = 1;    // Nivel del jugador necesario
         public int MaxCount = 99;      // Cuántos se pueden construir
         public long BuildCost;         // Precio en monedas
@@ -69,7 +68,6 @@ namespace JuegoApp
         public int SizeX => Size;
         public int SizeZ => Depth > 0 ? Depth : Size;
         public bool IsDecoration => Category == BuildingCategory.Decoration;
-        public bool IsDefense => Defense > 0;
         public bool HasModels => Models != null && Models.Length > 0;
         public string DefaultModel => HasModels ? Models[0].Id : "";
 
@@ -100,7 +98,6 @@ namespace JuegoApp
         public string SpritePath(string model, int level)
         {
             if (string.IsNullOrEmpty(Art)) return null;
-            if (IsDefense) return $"Gemini/Defensas/{Art}";
             if (IsDecoration) return $"Valdoria/Decoracion/{Art}-{(string.IsNullOrEmpty(model) ? DefaultModel : model)}";
             int tier = DrawingTier(level);
             string suffix = HasModels ? "-" + (GetModel(model)?.Id ?? DefaultModel) : "";
