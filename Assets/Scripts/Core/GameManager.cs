@@ -81,6 +81,15 @@ namespace JuegoApp
             Controller.Init(City, cityCam);
 
             // Etapa 6: provincia o país donde estás (cada uno tiene su ciudad)
+            // "?lugar=bosque": arranca en esa provincia o país (para las capturas de prueba de cada país)
+            string startUrl = Application.absoluteURL ?? "";
+            int li = startUrl.IndexOf("lugar=");
+            if (li >= 0)
+            {
+                string id = "";
+                for (int k = li + 6; k < startUrl.Length && (char.IsLetter(startUrl[k]) || startUrl[k] == '-'); k++) id += startUrl[k];
+                if (WorldCatalog.GetRegion(id) != null && (data.buildings == null || data.buildings.Count == 0)) data.worldRegionId = id;
+            }
             World = new WorldManager(data.world, data.worldRegionId);
             grid.ApplyTheme(World.Current);
 
