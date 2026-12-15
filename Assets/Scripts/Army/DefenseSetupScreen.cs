@@ -69,9 +69,9 @@ namespace JuegoApp
             // Campo (grilla vista desde arriba)
             float w = DefenseCatalog.Cols * Cell, h = DefenseCatalog.Rows * Cell;
             fieldBg = UIFactory.Panel("Campo", root, Color.white);
-            fieldBg.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -112 - h * 0.5f - 6), new Vector2(w + 190, h + 12));
+            fieldBg.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -136 - h * 0.5f), new Vector2(w + 190, h + 12));
             fieldBg.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            var enemy = UIFactory.Label("Bandidos", fieldBg.transform, "Bandidos\n→", 17, new Color(0.75f, 0.15f, 0.1f), TextAnchor.MiddleCenter);
+            var enemy = UIFactory.Label("Bandidos", fieldBg.transform, "Bandidos\n>>>", 17, new Color(0.75f, 0.15f, 0.1f), TextAnchor.MiddleCenter);
             enemy.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(80, 80));
             var bankIcon = new GameObject("Banco", typeof(RectTransform)).AddComponent<Image>();
             bankIcon.transform.SetParent(fieldBg.transform, false);
@@ -108,7 +108,7 @@ namespace JuegoApp
             slots.AddRange(ordered);
 
             // Defensas para elegir
-            float py = -112 - h - 30;
+            float py = -136 - h - 14;
             for (int i = 0; i < DefenseCatalog.Types.Length; i++)
             {
                 var t = DefenseCatalog.Types[i];
