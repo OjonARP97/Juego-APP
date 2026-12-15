@@ -298,6 +298,7 @@ namespace JuegoApp
             var o = new GameObject("Afuera").transform;
             o.SetParent(r, false);
             T(o, new Vector3(0, -0.06f, 26f), new Vector3(90f, 0.1f, 42f), GarageTextures.Snow, new Vector2(20, 10));
+            T(o, new Vector3(0, -0.07f, -17f), new Vector3(90f, 0.1f, 20f), GarageTextures.Snow, new Vector2(20, 5)); // nieve adelante del garage
             var rock = new Color(0.46f, 0.52f, 0.6f);
             var snowCap = new Color(0.9f, 0.94f, 0.98f);
             foreach (var (x, z, rad, h) in new[] { (-18f, 48f, 14f, 20f), (-2f, 56f, 18f, 26f), (16f, 50f, 15f, 21f), (32f, 44f, 12f, 16f), (-32f, 42f, 12f, 15f), (6f, 40f, 9f, 11f) })
@@ -1130,9 +1131,10 @@ namespace JuegoApp
             // Si la pantalla es muy angosta, la cámara se aleja un poco en vez de deformar la imagen.
             bool portrait = Screen.height > Screen.width;
             float aspect = cam.aspect > 0 ? cam.aspect : 16f / 9f;
-            float wantH = (portrait ? 58f : 68f) * Mathf.Deg2Rad;
+            // En el celular parado la vista general recorta un poco los costados para que el taller se vea grande
+            float wantH = (portrait ? (station == GarageStation.Overview ? 46f : 58f) : 68f) * Mathf.Deg2Rad;
             float v = 2f * Mathf.Atan(Mathf.Tan(wantH / 2f) / aspect);
-            float vClamped = Mathf.Clamp(v, 38f * Mathf.Deg2Rad, 64f * Mathf.Deg2Rad);
+            float vClamped = Mathf.Clamp(v, 38f * Mathf.Deg2Rad, (portrait ? 72f : 64f) * Mathf.Deg2Rad);
             float back = Mathf.Max(1f, Mathf.Tan(wantH / 2f) / (Mathf.Tan(vClamped / 2f) * aspect));
 
             yaw = Mathf.Lerp(yaw, yawTarget, cameraPlaced ? 1f - Mathf.Exp(-8f * dt) : 1f);
