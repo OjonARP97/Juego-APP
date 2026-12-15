@@ -469,7 +469,7 @@ namespace JuegoApp
         {
             var t = new GameObject("Carreras").transform;
             t.SetParent(r, false);
-            t.localPosition = new Vector3(-7.2f, 0, -1.6f);
+            t.localPosition = new Vector3(-7.2f, 0, 2.5f);
             t.localRotation = Quaternion.Euler(0, -90, 0); // lo de adelante (z negativo) mira hacia el centro del taller
             T(t, new Vector3(0, 2.6f, 0.02f), new Vector3(3.2f, 2.0f, 0.06f), GarageTextures.Wood, new Vector2(1.2f, 0.8f));
             P(PrimitiveType.Cube, t, new Vector3(0, 2.6f, 0), new Vector3(2.9f, 1.7f, 0.06f), new Color(0.15f, 0.36f, 0.24f));
@@ -553,7 +553,7 @@ namespace JuegoApp
             AddTag("COUPÉ DEPORTIVA", new Vector3(0, 2.3f, -0.5f), GarageStation.Car, out carTagText);
             AddTag("PANEL DE HERRAMIENTAS", new Vector3(-4.25f, 3.55f, 4.6f), GarageStation.Tools, out _);
             AddTag("MESA DE TRABAJO", new Vector3(4.3f, 2.25f, 3.2f), GarageStation.Workbench, out _);
-            AddTag("CARRERAS", new Vector3(-7.0f, 3.9f, -1.6f), GarageStation.Races, out _);
+            AddTag("CARRERAS", new Vector3(-7.0f, 3.9f, 2.5f), GarageStation.Races, out _);
             AddTag("MICRO Y AVIÓN", new Vector3(0.3f, 2.9f, 10.5f), GarageStation.Vehicles, out _);
 
             // Arriba a la izquierda: el cartel del taller
@@ -1112,7 +1112,7 @@ namespace JuegoApp
                 case GarageStation.Car: return new View(new Vector3(2.9f, 2.7f, -5.7f), new Vector3(0, 1.0f, -0.5f));
                 case GarageStation.Tools: return new View(new Vector3(-4.2f, 2.55f, 1.4f), new Vector3(-4.25f, 2.0f, 4.85f));
                 case GarageStation.Workbench: return new View(new Vector3(3.0f, 2.6f, 0.2f), new Vector3(4.3f, 1.25f, 3.45f));
-                case GarageStation.Races: return new View(new Vector3(-2.6f, 2.8f, -1.6f), new Vector3(-7.2f, 2.3f, -1.6f));
+                case GarageStation.Races: return new View(new Vector3(-2.4f, 2.8f, 1.2f), new Vector3(-7.2f, 2.3f, 2.5f));
                 case GarageStation.Vehicles: return new View(new Vector3(0.3f, 2.4f, -1.0f), new Vector3(0.8f, 1.4f, 11f));
                 default: return new View(new Vector3(0, 4.4f, -11.6f), new Vector3(0, 1.75f, 0.2f));
             }
