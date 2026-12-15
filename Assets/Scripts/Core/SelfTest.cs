@@ -123,6 +123,10 @@ namespace JuegoApp
             if (city.CanPlace(bankDef, c, c)) Debug.LogError("[Prueba] El banco se pudo poner fuera de su zona");
             if (!city.CanPlace(bankDef, CityMap.BankZone.x, CityMap.BankZone.y)) Debug.LogError("[Prueba] El banco no entra en su zona");
             if (city.CanPlace(casa, CityMap.BankZone.x, CityMap.BankZone.y)) Debug.LogError("[Prueba] Se pudo construir una casa en la zona del banco");
+            var torre = BuildingCatalog.Get("def_vigia");
+            if (torre == null || !city.CanPlace(torre, CityMap.BankZone.x, CityMap.BankZone.y)) Debug.LogError("[Prueba] La defensa no entra en la fortaleza");
+            if (torre != null && city.CanPlace(torre, c, c)) Debug.LogError("[Prueba] Se pudo poner una defensa fuera de la fortaleza");
+            if (IsoView.Load("Gemini/Defensas/torre-canon") == null) Debug.LogError("[Prueba] Falta el dibujo de las defensas");
 
             // Calles: una cruz con semáforo en el medio
             int y0 = c + 6;
@@ -228,6 +232,13 @@ namespace JuegoApp
             Put("taller", c + 7, c - 11, 1); Put("fabrica", c + 9, c - 11, 4); Put("espionaje", c + 11, c - 11, 1);
             // Banco Central en su zona aparte
             Put("banco_central", CityMap.BankZone.x + 3, CityMap.BankZone.y + 3, 10);
+            // Defensas alrededor del banco, dentro de la fortaleza
+            string[] defs = { "def_vigia", "def_muralla", "def_ballesta", "def_muralla", "def_canon", "def_barricada", "def_arqueros", "def_guardia", "def_porton" };
+            int bx = CityMap.BankZone.x, by = CityMap.BankZone.y, dk = 0;
+            for (int k = 0; k < 5; k++) Put(defs[dk++ % defs.Length], bx + 2 * k, by, 1, "n1");
+            for (int k = 1; k < 5; k++) Put(defs[dk++ % defs.Length], bx, by + 2 * k, 1, "n1");
+            for (int k = 1; k < 5; k++) Put(defs[dk++ % defs.Length], bx + 2 * k, by + 8, 1, "n1");
+            for (int k = 1; k < 4; k++) Put(defs[dk++ % defs.Length], bx + 8, by + 2 * k, 1, "n1");
 
             // Manzanas de decoración (fila del medio)
             Put("plaza", c - 14, c - 7, 1, "n10"); Put("fuente", c - 12, c - 7, 1, "n7"); Put("estatua", c - 11, c - 7, 1, "n10");
@@ -252,8 +263,9 @@ namespace JuegoApp
             var cam = Object.FindFirstObjectByType<CityCamera>();
             if (cam != null)
             {
-                cam.LookAt(city.Grid.AreaCenter(c - 1, c - 8, 1, 1));
-                cam.SetZoom(15f);
+                // La foto muestra la fortaleza con el banco y sus defensas
+                cam.LookAt(city.Grid.AreaCenter(CityMap.BankZone.x, CityMap.BankZone.y, CityMap.BankZone.width, CityMap.BankZone.height));
+                cam.SetZoom(12f);
             }
             yield return new WaitForSeconds(1.5f);
             Debug.Log("[Juego] Demo Valdoria: foto");

@@ -71,14 +71,27 @@ namespace JuegoApp
         public int RaidsLost => state.raidsLost;
         public long TotalStolen => state.totalStolen;
 
-        /// <summary>Tu ejército (si tenés armería) más la torreta del banco, en un solo número.</summary>
+        /// <summary>Poder de las defensas construidas dentro de la fortaleza (torres, murallas, ballestas...).</summary>
+        public static int DefenseBuildings
+        {
+            get
+            {
+                var city = GameManager.Instance != null ? GameManager.Instance.City : null;
+                if (city == null) return 0;
+                int sum = 0;
+                foreach (var b in city.Buildings) if (b != null && b.Definition.IsDefense) sum += b.Definition.Defense;
+                return sum;
+            }
+        }
+
+        /// <summary>Tu ejército (si tenés armería), la torreta del banco y las defensas de la fortaleza, en un solo número.</summary>
         public int DefensePower
         {
             get
             {
                 var armory = ArmoryInterior.Find();
                 int army = armory != null ? armory.Power : 0;
-                return army + Mathf.RoundToInt(Mathf.Sqrt(BankHp * TurretDamage) * 1.5f);
+                return army + Mathf.RoundToInt(Mathf.Sqrt(BankHp * TurretDamage) * 1.5f) + DefenseBuildings;
             }
         }
 
