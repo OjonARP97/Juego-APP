@@ -393,7 +393,7 @@ namespace JuegoApp
                 }
                 else
                 {
-                    long cost = GarageCatalog.PartCost(viewing, part, lvl);
+                    long cost = current.UpgradeCost(viewing, part);
                     UIFactory.SetButtonText(btn, $"Mejorar\n{UIUtil.Money(cost)}");
                     btn.interactable = true;
                     UIFactory.SetButtonColor(btn, wallet.CanAfford(CurrencyType.Coins, cost) ? UIFactory.GreenColor : UIFactory.DisabledColor);

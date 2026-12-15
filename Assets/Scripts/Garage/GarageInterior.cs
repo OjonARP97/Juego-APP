@@ -94,6 +94,12 @@ namespace JuegoApp
             }
             if (FindCar(state.selectedCarId) == null) state.selectedCarId = GarageCatalog.StarterCarId;
             if (state.records == null) state.records = new System.Collections.Generic.List<CircuitRecord>();
+            if (state.tools == null) state.tools = new System.Collections.Generic.List<string>();
+            if (state.crafted == null) state.crafted = new System.Collections.Generic.List<string>();
+            foreach (var t in GarageCatalog.Tools)
+                if (t.Price == 0 && !state.tools.Contains(t.Id)) state.tools.Add(t.Id);
+            if (!state.tools.Contains(state.equippedTool ?? "")) state.equippedTool = state.tools.Count > 0 ? state.tools[0] : "";
+            if (state.spares < 0) state.spares = 0;
         }
 
         CarState FindCar(string id)
@@ -115,7 +121,79 @@ namespace JuegoApp
         public CarStats StatsOf(CarDefinition car)
         {
             var c = FindCar(car.Id);
-            return GarageCatalog.StatsFor(car, c?.partLevels);
+            return GarageCatalog.WithCrafted(GarageCatalog.StatsFor(car, c?.partLevels), state.crafted);
+        }
+
+        /// <summary>Color de tu auto: la pintura elegida en el taller o la de fábrica.</summary>
+        public Color CarColor(CarDefinition car)
+        {
+            var p = PaintOf(car);
+            return p != null ? p.Color : car.Color;
+        }
+
+        public PaintDefinition PaintOf(CarDefinition car)
+        {
+            var c = FindCar(car.Id);
+            return c != null && !string.IsNullOrEmpty(c.paintId) ? GarageCatalog.Paints.Find(p => p.Id == c.paintId) : null;
+        }
+
+        public void SetPaint(CarDefinition car, PaintDefinition paint)
+        {
+            var c = FindCar(car.Id);
+            if (c == null) { GameEvents.RaiseToast("Comprá el auto primero"); return; }
+            c.paintId = paint != null ? paint.Id : "";
+            Changed?.Invoke();
+        }
+
+        // ----- Herramientas y mesa de trabajo -----
+
+        public int Spares => state.spares;
+        public bool OwnsTool(ToolDefinition t) => state.tools.Contains(t.Id);
+        public ToolDefinition EquippedTool => GarageCatalog.GetTool(state.equippedTool);
+        public bool HasEffect(ToolEffect e) => EquippedTool != null && EquippedTool.Effect == e;
+        public bool IsCrafted(RecipeDefinition r) => state.crafted.Contains(r.Id);
+
+        /// <summary>Costo de subir una pieza, con la ayuda de la llave dinamométrica si está equipada.</summary>
+        public long UpgradeCost(CarDefinition car, CarPartDefinition part)
+        {
+            long cost = GarageCatalog.PartCost(car, part, PartLevel(car, part.Type));
+            return HasEffect(ToolEffect.CheaperUpgrades) ? (long)Math.Round(cost * 0.9 / 10) * 10 : cost;
+        }
+
+        public long CraftCoins(RecipeDefinition r) => HasEffect(ToolEffect.CheaperCrafting) ? (long)Math.Round(r.Coins * 0.75 / 10) * 10 : r.Coins;
+        public int CraftSpares(RecipeDefinition r) => HasEffect(ToolEffect.CheaperCrafting) ? Mathf.CeilToInt(r.Spares * 0.75f) : r.Spares;
+
+        /// <summary>Compra la herramienta si no la tenés y la deja equipada.</summary>
+        public bool TryEquipTool(ToolDefinition t)
+        {
+            if (!OwnsTool(t))
+            {
+                if (!GameManager.Instance.Wallet.TrySpend(CurrencyType.Coins, t.Price)) { GameEvents.RaiseToast("No te alcanzan las monedas"); return false; }
+                state.tools.Add(t.Id);
+                GameManager.Instance.Progress.AddXp(20 + t.Price / 100);
+                GameEvents.RaiseToast($"¡Compraste: {t.DisplayName}!");
+            }
+            state.equippedTool = t.Id;
+            Changed?.Invoke();
+            GameEvents.RaiseCityChanged();
+            return true;
+        }
+
+        public bool TryCraft(RecipeDefinition r)
+        {
+            if (IsCrafted(r)) return false;
+            int spares = CraftSpares(r);
+            long coins = CraftCoins(r);
+            if (state.spares < spares) { GameEvents.RaiseToast($"Te faltan repuestos ({state.spares}/{spares}). Se ganan corriendo carreras."); return false; }
+            var gm = GameManager.Instance;
+            if (!gm.Wallet.TrySpend(CurrencyType.Coins, coins)) { GameEvents.RaiseToast("No te alcanzan las monedas"); return false; }
+            state.spares -= spares;
+            state.crafted.Add(r.Id);
+            gm.Progress.AddXp(40);
+            GameEvents.RaiseToast($"¡Fabricaste: {r.DisplayName}! Ya está puesta en todos tus autos.");
+            Changed?.Invoke();
+            GameEvents.RaiseCityChanged();
+            return true;
         }
 
         public CircuitRecord Record(CircuitDefinition circuit)
@@ -176,7 +254,7 @@ namespace JuegoApp
         public bool TryUpgradePart(CarDefinition car, CarPartDefinition part)
         {
             if (!CanUpgradePart(car, part, out var reason)) { GameEvents.RaiseToast(reason); return false; }
-            long cost = GarageCatalog.PartCost(car, part, PartLevel(car, part.Type));
+            long cost = UpgradeCost(car, part);
             var gm = GameManager.Instance;
             if (!gm.Wallet.TrySpend(CurrencyType.Coins, cost)) { GameEvents.RaiseToast("No te alcanzan las monedas"); return false; }
             FindCar(car.Id).partLevels[(int)part.Type]++;
@@ -223,10 +301,15 @@ namespace JuegoApp
                         $"\nTus récords: vuelta {UIUtil.RaceTime(rec.bestLap)}, total {UIUtil.RaceTime(rec.bestTotal)}";
             }
 
+            if (HasEffect(ToolEffect.MoreRaceCoins)) coins = (long)Math.Round(coins * 1.15);
+            // Repuestos para la mesa de trabajo: 1 por correr, 3 si ganás o hacés récord, +2 con el crique
+            int spares = coins >= c.Reward / 2 ? 3 : 1;
+            if (HasEffect(ToolEffect.MoreSpares)) spares += 2;
+            state.spares += spares;
             gm.Wallet.Add(CurrencyType.Coins, coins);
             long xp = Math.Max(5, coins / 20);
             gm.Progress.AddXp(xp);
-            text += $"\n+{UIUtil.Money(coins)} monedas, +{xp} XP";
+            text += $"\n+{UIUtil.Money(coins)} monedas, +{spares} repuestos, +{xp} XP";
             Changed?.Invoke();
             gm.Save();
             return text;

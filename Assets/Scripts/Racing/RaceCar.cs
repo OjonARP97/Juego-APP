@@ -48,17 +48,62 @@ namespace JuegoApp
             BuildVisual(transform, color, isPlayer);
         }
 
-        /// <summary>Dibuja un auto (boceto con cubos). Se usa en la carrera y en el garage en 3D.</summary>
-        public static void BuildVisual(Transform t, Color color, bool isPlayer)
+        /// <summary>
+        /// Dibuja un auto de rally (con cubos): guardabarros anchos, toma de aire, alerón, faros y llantas doradas.
+        /// Se usa en la carrera y en el garage en 3D. stripes: franjas blancas y número en las puertas.
+        /// </summary>
+        public static void BuildVisual(Transform t, Color color, bool isPlayer, bool stripes = false)
         {
             var dark = new Color(0.12f, 0.12f, 0.14f);
-            BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 0.55f, 0), new Vector3(1.9f, 0.6f, 4f), color);
-            BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 1.05f, -0.3f), new Vector3(1.6f, 0.5f, 2f), new Color(0.6f, 0.8f, 0.95f));
-            foreach (var x in new[] { -0.95f, 0.95f })
-                foreach (var z in new[] { -1.3f, 1.3f })
-                    BuildingVisuals.Part(PrimitiveType.Cylinder, t, new Vector3(x, 0.4f, z), new Vector3(0.8f, 0.15f, 0.8f), dark, new Vector3(0, 0, 90));
+            var steel = new Color(0.28f, 0.3f, 0.33f);
+            var chrome = new Color(0.82f, 0.84f, 0.87f);
+            var glass = new Color(0.55f, 0.72f, 0.85f);
+            var gold = new Color(0.95f, 0.76f, 0.16f);
+            var lamp = new Color(1f, 0.96f, 0.75f);
+
+            BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 0.62f, 0), new Vector3(2.0f, 0.54f, 4.3f), color);
+            foreach (var x in new[] { -1.04f, 1.04f })
+                foreach (var z in new[] { -1.35f, 1.35f })
+                    BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(x, 0.7f, z), new Vector3(0.2f, 0.36f, 1.05f), color * 0.92f);
+            BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 0.95f, 1.3f), new Vector3(1.9f, 0.14f, 1.45f), color);
+            BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 1.06f, 1.15f), new Vector3(0.66f, 0.1f, 0.55f), steel);
+            BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 1.14f, -0.2f), new Vector3(1.66f, 0.5f, 1.95f), glass);
+            BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 1.42f, -0.25f), new Vector3(1.56f, 0.1f, 1.5f), color);
+            BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 0.38f, 2.12f), new Vector3(2.1f, 0.14f, 0.3f), chrome);
+            BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 0.38f, -2.12f), new Vector3(2.1f, 0.14f, 0.3f), chrome);
+            BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 0.62f, 2.16f), new Vector3(1.1f, 0.24f, 0.04f), dark);
+            // Alerón
+            BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 1.24f, -2.0f), new Vector3(2.0f, 0.08f, 0.34f), steel);
+            foreach (var x in new[] { -0.7f, 0.7f })
+                BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(x, 1.04f, -2.0f), new Vector3(0.06f, 0.34f, 0.2f), steel);
+            // Faros, faros de niebla y luces de atrás
+            foreach (var x in new[] { -0.68f, 0.68f })
+            {
+                BuildingVisuals.Part(PrimitiveType.Cylinder, t, new Vector3(x, 0.74f, 2.16f), new Vector3(0.3f, 0.03f, 0.3f), lamp, new Vector3(90, 0, 0));
+                BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(x, 0.72f, -2.16f), new Vector3(0.36f, 0.14f, 0.04f), new Color(0.85f, 0.1f, 0.1f));
+            }
+            foreach (var x in new[] { -0.32f, 0.32f })
+                BuildingVisuals.Part(PrimitiveType.Cylinder, t, new Vector3(x, 0.5f, 2.28f), new Vector3(0.2f, 0.03f, 0.2f), new Color(1f, 0.85f, 0.4f), new Vector3(90, 0, 0));
+            if (stripes)
+            {
+                foreach (var x in new[] { -0.2f, 0.2f })
+                {
+                    BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(x, 1.03f, 1.3f), new Vector3(0.2f, 0.02f, 1.46f), Color.white);
+                    BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(x, 1.48f, -0.25f), new Vector3(0.2f, 0.02f, 1.5f), Color.white);
+                    BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(x, 0.9f, -1.65f), new Vector3(0.2f, 0.02f, 1.0f), Color.white);
+                }
+                foreach (var x in new[] { -1.01f, 1.01f })
+                    BuildingVisuals.Part(PrimitiveType.Cylinder, t, new Vector3(x, 0.64f, 0.05f), new Vector3(0.5f, 0.02f, 0.5f), Color.white, new Vector3(0, 0, 90));
+            }
+            // Ruedas con llantas doradas
+            foreach (var x in new[] { -0.98f, 0.98f })
+                foreach (var z in new[] { -1.35f, 1.35f })
+                {
+                    BuildingVisuals.Part(PrimitiveType.Cylinder, t, new Vector3(x, 0.43f, z), new Vector3(0.86f, 0.16f, 0.86f), dark, new Vector3(0, 0, 90));
+                    BuildingVisuals.Part(PrimitiveType.Cylinder, t, new Vector3(x * 1.01f, 0.43f, z), new Vector3(0.52f, 0.17f, 0.52f), gold, new Vector3(0, 0, 90));
+                }
             if (isPlayer) // Flecha arriba para encontrar tu auto
-                BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 2.2f, 0), new Vector3(0.5f, 0.5f, 0.5f), UIFactory.Gold, new Vector3(45, 0, 45));
+                BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 2.3f, 0), new Vector3(0.5f, 0.5f, 0.5f), UIFactory.Gold, new Vector3(45, 0, 45));
         }
 
         /// <summary>Mueve el auto. throttle: 1 acelerar, -1 frenar / marcha atrás. steer: -1 izquierda, 1 derecha.</summary>
