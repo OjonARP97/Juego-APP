@@ -29,13 +29,16 @@ namespace JuegoApp
             return new Rect(left, bottom, size.x, size.y);
         }
 
-        bool built;
+        string builtFolder;
+        GameObject painting;
 
+        /// <summary>Pone la pintura del país donde estás (o la de Valdoria si ese país todavía no tiene la suya).</summary>
         public void Build(CityGrid grid, int seed)
         {
-            if (built) return;
-            built = true;
-            var tex = Resources.Load<Texture2D>(CityMap.BackgroundPath);
+            if (builtFolder == IsoView.ArtFolder) return;
+            builtFolder = IsoView.ArtFolder;
+            if (painting != null) Destroy(painting);
+            var tex = IsoView.LoadTexture(CityMap.BackgroundPath);
             if (tex == null) { Debug.LogWarning("[Juego] Falta el fondo pintado " + CityMap.BackgroundPath); return; }
             tex.wrapMode = TextureWrapMode.Clamp;
 
@@ -45,7 +48,7 @@ namespace JuegoApp
             Vector3 right = IsoView.Rotation * Vector3.right, up = IsoView.Rotation * Vector3.up, fwd = IsoView.Rotation * Vector3.forward;
             Vector3 mid = center + right * (b.x + b.width * 0.5f) + up * (b.y + b.height * 0.5f) + fwd * 300f; // bien atrás de todo
 
-            var go = new GameObject("FondoPintado");
+            var go = painting = new GameObject("FondoPintado");
             go.transform.SetParent(transform, false);
             go.transform.position = mid;
             go.transform.rotation = IsoView.Rotation;

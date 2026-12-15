@@ -4,7 +4,7 @@ using UnityEngine;
 namespace JuegoApp.EditorTools
 {
     /// <summary>
-    /// Los dibujos de Valdoria (Assets/Resources/Valdoria) se importan solos como sprites 2D:
+    /// Los dibujos de Valdoria (Assets/Resources/Valdoria y Gemini) y de los otros países (Resources/Paises) se importan solos como sprites 2D:
     /// con el punto de apoyo abajo al centro (la punta de abajo del rombo), comprimidos y con mipmaps
     /// para que se vean bien de lejos. Así no hay que tocar nada a mano en Unity.
     /// </summary>
@@ -13,6 +13,14 @@ namespace JuegoApp.EditorTools
         void OnPreprocessTexture()
         {
             var path = assetPath.Replace('\\', '/');
+            // Los dibujos de los otros países (Resources/Paises/NovaVerde/...) tienen la misma forma que los de
+            // Valdoria (Resources/Gemini/...), así que se importan igual
+            int p = path.IndexOf("/Resources/Paises/");
+            if (p >= 0)
+            {
+                int slash = path.IndexOf('/', p + "/Resources/Paises/".Length);
+                if (slash > 0) path = path.Substring(0, p) + "/Resources/Gemini" + path.Substring(slash);
+            }
             bool gemini = path.Contains("/Resources/Gemini/");
             if (!gemini && !path.Contains("/Resources/Valdoria/")) return;
             var importer = (TextureImporter)assetImporter;

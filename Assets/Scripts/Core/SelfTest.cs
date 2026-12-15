@@ -510,8 +510,8 @@ namespace JuegoApp
             if (world.Current.Id != WorldCatalog.HomeRegionId) Debug.LogError("[Prueba] No se empieza en la provincia de origen");
 
             var home = world.Current;
-            var province = WorldCatalog.GetRegion("costa");
-            var country = WorldCatalog.GetRegion("nevalia");
+            var province = WorldCatalog.GetRegion("sierras");   // otra provincia de Valdoria
+            var country = WorldCatalog.GetRegion("bosque");      // Nova Verde, otro país
             int homeCount = gm.City.Buildings.Count;
             if (homeCount == 0) { Debug.LogError("[Prueba] No hay edificios en la ciudad de origen"); yield break; }
             if (world.CanTravel(province, out _)) Debug.LogError("[Prueba] Se pudo viajar sin micro");
@@ -538,17 +538,23 @@ namespace JuegoApp
             yield return null;
             if (world.Current != province) Debug.LogError("[Prueba] No se cambió de provincia");
             if (gm.City.Buildings.Count != 0) Debug.LogError("[Prueba] La provincia nueva no está vacía: " + gm.City.Buildings.Count);
-            var shop = SpawnSomewhere(gm, "supermercado");
+            var shop = SpawnSomewhere(gm, "fabrica");
             if (shop == null) { Debug.LogError("[Prueba] No se pudo construir en la provincia nueva"); yield break; }
-            if (shop.RegionMultiplier <= 1f) Debug.LogError("[Prueba] El supermercado no tiene el bonus de la costa");
-            Debug.Log($"[Juego] Prueba: en {province.DisplayName}, supermercado con bonus x{shop.RegionMultiplier:0.00}");
+            if (shop.RegionMultiplier <= 1f) Debug.LogError("[Prueba] La fábrica no tiene el bonus de las sierras");
+            Debug.Log($"[Juego] Prueba: en {province.DisplayName}, fábrica con bonus x{shop.RegionMultiplier:0.00}");
             yield return new WaitForSeconds(1.5f); // para la captura
 
             // A otro país en avión
             if (!world.TryTravel(country)) { Debug.LogError("[Prueba] No se pudo viajar a " + country.DisplayName); yield break; }
             yield return null;
             if (gm.City.Buildings.Count != 0) Debug.LogError("[Prueba] El país nuevo no está vacío");
-            if (world.BuildingCount(province) != 1) Debug.LogError("[Prueba] No se guardó la ciudad de la costa");
+            // Cada país usa su carpeta de dibujos; lo que todavía no tiene se toma de Valdoria
+            if (IsoView.ArtFolder != WorldCatalog.CountryOf(country).ArtFolder) Debug.LogError("[Prueba] No se cambiaron los dibujos al país nuevo: " + IsoView.ArtFolder);
+            if (IsoView.Load(BuildingCatalog.Get("casa").SpritePath(null, 1)) == null) Debug.LogError("[Prueba] En el país nuevo la casa no tiene dibujo");
+            var house = SpawnSomewhere(gm, "casa");
+            if (house == null) Debug.LogError("[Prueba] No se pudo construir en " + country.DisplayName);
+            yield return new WaitForSeconds(1.5f); // para la captura del país nuevo
+            if (world.BuildingCount(province) != 1) Debug.LogError("[Prueba] No se guardó la ciudad de las sierras");
 
             // Lo que se guarda
             var save = gm.CreateSaveData();
@@ -556,11 +562,13 @@ namespace JuegoApp
             if (save.world.cities.Count != 2) Debug.LogError("[Prueba] No se guardan las otras ciudades: " + save.world.cities.Count);
             var json = JsonUtility.ToJson(save);
             var back = JsonUtility.FromJson<SaveData>(json);
+            if (WorldCatalog.MigrateRegionId("nevalia") != "lagos") Debug.LogError("[Prueba] Las partidas viejas en Nevalia no se mudan");
             if (back.world.cities.Count != 2 || back.world.vehicles.Count != 2) Debug.LogError("[Prueba] Las ciudades o los vehículos no sobreviven al guardado");
 
             // Volver a casa (otro país -> se vuelve en avión) con todo como estaba
             if (!world.TryTravel(home)) { Debug.LogError("[Prueba] No se pudo volver a casa"); yield break; }
             yield return null;
+            if (IsoView.ArtFolder != WorldCatalog.ValdoriaArt) Debug.LogError("[Prueba] Al volver no se usan los dibujos de Valdoria");
             if (gm.City.Buildings.Count != homeCount) Debug.LogError($"[Prueba] Al volver hay {gm.City.Buildings.Count} edificios en vez de {homeCount}");
             GarageInterior garage = null;
             foreach (var b in gm.City.Buildings) if (garage == null) garage = b.GetComponent<GarageInterior>();
