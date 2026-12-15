@@ -12,7 +12,7 @@ namespace JuegoApp
 
         Vector3 target;        // Punto del suelo que mira la cámara
         float size = 30f;      // Mitad del alto de lo que se ve (en unidades del mundo): más chico = más cerca
-        const float MinSize = 4f;
+        const float MinSize = 10f;  // más cerca la pintura de fondo se ve borrosa al lado de los edificios
         const float MaxSize = 75f;
         const float Distance = 400f; // Lejos, para que entren las montañas (la vista ortográfica no achica con la distancia)
         Vector2 limits;        // Hasta dónde se puede mover (mitad del terreno)

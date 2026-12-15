@@ -26,8 +26,8 @@ namespace JuegoApp
         public static int BuildMin => Center - RingHalf[RingHalf.Length - 1];
         public static int BuildMax => Center + RingHalf[RingHalf.Length - 1]; // exclusivo
 
-        /// <summary>Zona aparte del Banco Central (8 x 8 casillas dentro de la fortaleza pintada).</summary>
-        public static readonly RectInt BankZone = new RectInt(69, 104, 8, 8);
+        /// <summary>Zona aparte del Banco Central (10 x 10 casillas: todo el patio de la fortaleza pintada, con lugar para defensas).</summary>
+        public static readonly RectInt BankZone = new RectInt(67, 102, 10, 10);
 
         /// <summary>Ruta de la demo de Valdoria (?demo=valdoria).</summary>
         public const int HighwayX = 92;

@@ -180,7 +180,7 @@ namespace JuegoApp
         static readonly Color Open = new Color(1f, 1f, 1f, 0f);
         static readonly Color Locked = new Color(0.40f, 0.50f, 0.72f, 0.28f); // terreno que todavía no se abre (azulado)
         static readonly Color Next = new Color(0.50f, 0.62f, 0.85f, 0.16f);
-        static readonly Color Bank = new Color(0.85f, 0.72f, 0.42f, 0.35f);
+        static readonly Color Bank = new Color(0.85f, 0.72f, 0.42f, 0f); // la fortaleza pintada ya marca la zona
         static readonly Color RingLine = new Color(0.35f, 0.55f, 0.9f, 0.6f);
 
         void PaintGround()
