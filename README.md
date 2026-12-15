@@ -22,7 +22,10 @@ En la **Etapa 2** (restaurante; por ahora, para probar, se puede construir desde
 
 En la **Etapa 3** (garage; por ahora, para probar, se puede construir desde el nivel 1 por 500 monedas) podés:
 
-- Construir un **garage** y **abrirlo** (botón naranja "Abrir garage").
+- Construir un **garage** y **abrirlo** (botón naranja "Abrir garage"). Adentro se ve el garage en 3D:
+  tocás **tu auto** o los **autos** de la izquierda para elegir y comprar, el **panel de herramientas** para
+  mejorar piezas, la **cartelera** para correr, y el **micro y el avión** para construir los vehículos de viaje.
+  Arrastrando se gira un poco la vista.
 - **Comprar autos**: Compacto (de regalo), Camioneta, Sedán y Coupé deportiva. Cada uno tiene
   velocidad, aceleración, giro y agarre fuera de la pista distintos.
 - **Mejorar las piezas** de cada auto: Motor, Turbo, Neumáticos y Suspensión.

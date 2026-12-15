@@ -23,7 +23,16 @@ namespace JuegoApp
 
             garage.Open(b);
             yield return new WaitForSeconds(0.5f);
-            if (!GarageScreen.IsOpen) Debug.LogError("[Prueba] No se abrió la pantalla del garage");
+            if (!GarageView3D.IsOpen) Debug.LogError("[Prueba] No se abrió el garage en 3D");
+            // Tocar cada cosa del garage tiene que abrir su menú
+            foreach (var sec in new[] { GarageSection.Cars, GarageSection.Parts, GarageSection.Races, GarageSection.Vehicles })
+            {
+                if (!GarageView3D.DebugTap(sec)) Debug.LogError("[Prueba] No se pudo tocar en el garage: " + sec);
+                yield return null;
+                if (!GarageScreen.IsOpen) Debug.LogError("[Prueba] No se abrió el menú del garage: " + sec);
+                GarageScreen.Hide();
+                yield return null;
+            }
 
             gm.Wallet.Add(CurrencyType.Coins, 100000);
             var sedan = GarageCatalog.GetCar("sedan");
@@ -57,7 +66,7 @@ namespace JuegoApp
             yield return new WaitForSeconds(1f);
             rm.End(true);
             yield return new WaitForSeconds(0.5f);
-            if (!GarageScreen.IsOpen) Debug.LogError("[Prueba] No se volvió al garage después de la carrera");
+            if (!GarageView3D.IsOpen) Debug.LogError("[Prueba] No se volvió al garage después de la carrera");
 
             // Contrarreloj
             RaceManager.StartRace(garage, GarageCatalog.Circuits[2], RaceMode.TimeTrial, autopilot: true);
@@ -92,7 +101,7 @@ namespace JuegoApp
             if (!race)
             {
                 Debug.Log("[Juego] Garage celular: foto");
-                yield return new WaitForSeconds(2f);
+                yield return new WaitForSecondsRealtime(25f); // la captura tarda en el navegador de prueba
                 Debug.Log("[Juego] Garage celular listo");
                 yield break;
             }
@@ -310,6 +319,8 @@ namespace JuegoApp
         {
             Debug.Log("[Juego] Prueba: armando banco y armería");
             GarageScreen.Hide();
+            GarageView3D.CloseIfOpen();
+            yield return null;
             var bankB = SpawnSomewhere(gm, "banco_central");
             var armB = SpawnSomewhere(gm, "armeria");
             var bank = bankB != null ? bankB.GetComponent<CentralBankInterior>() : null;

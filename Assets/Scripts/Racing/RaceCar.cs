@@ -45,12 +45,12 @@ namespace JuegoApp
             transform.rotation = Quaternion.Euler(0, heading, 0);
             name = isPlayer ? "Auto jugador" : "Auto " + driverName;
 
-            BuildVisual(color, isPlayer);
+            BuildVisual(transform, color, isPlayer);
         }
 
-        void BuildVisual(Color color, bool isPlayer)
+        /// <summary>Dibuja un auto (boceto con cubos). Se usa en la carrera y en el garage en 3D.</summary>
+        public static void BuildVisual(Transform t, Color color, bool isPlayer)
         {
-            var t = transform;
             var dark = new Color(0.12f, 0.12f, 0.14f);
             BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 0.55f, 0), new Vector3(1.9f, 0.6f, 4f), color);
             BuildingVisuals.Part(PrimitiveType.Cube, t, new Vector3(0, 1.05f, -0.3f), new Vector3(1.6f, 0.5f, 2f), new Color(0.6f, 0.8f, 0.95f));

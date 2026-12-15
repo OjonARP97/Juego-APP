@@ -9,6 +9,9 @@ namespace JuegoApp
     /// autos para comprar y elegir, piezas para mejorar, y los circuitos para correr.
     /// Más adelante se reemplaza por una vista 3D del garage con el auto en el medio.
     /// </summary>
+    /// <summary>Qué parte del garage se muestra (al tocar algo en el garage en 3D se ve solo esa parte).</summary>
+    public enum GarageSection { All, Cars, Parts, Races, Vehicles }
+
     public class GarageScreen : MonoBehaviour
     {
         static GarageScreen instance;
@@ -27,12 +30,20 @@ namespace JuegoApp
         GridLayoutGroup carsGrid;
         LayoutElement carsRowSize, carStatsSize;
         float layoutWidth = -1;
+        GarageSection section = GarageSection.All;
+        readonly List<(GameObject go, GarageSection[] where)> tagged = new List<(GameObject, GarageSection[])>();
+        Text closeText;
+        GameObject buyRow;
+        Text buyInfo;
+        Button buyBtn;
         CarDefinition viewing; // Auto que se está mirando (puede no ser tuyo todavía)
         float refreshTimer;
 
         public static bool IsOpen => instance != null && instance.root.activeSelf;
 
-        public static void Show(GarageInterior interior)
+        public static void Show(GarageInterior interior) => Show(interior, GarageSection.All);
+
+        public static void Show(GarageInterior interior, GarageSection section)
         {
             if (instance == null)
             {
@@ -40,7 +51,7 @@ namespace JuegoApp
                 instance = go.AddComponent<GarageScreen>();
                 instance.Build();
             }
-            instance.Open(interior);
+            instance.Open(interior, section);
         }
 
         /// <summary>Oculta la pantalla sin volver a la ciudad (se usa al empezar una carrera).</summary>
@@ -79,6 +90,7 @@ namespace JuegoApp
             titleText.resizeTextForBestFit = true; titleText.resizeTextMinSize = 18; titleText.resizeTextMaxSize = 30;
 
             var close = UIFactory.Button("Volver", bg.transform, "Volver a la ciudad", UIFactory.RedColor, Close, 20);
+            closeText = close.GetComponentInChildren<Text>();
             ((RectTransform)close.transform).Place(new Vector2(1, 1), new Vector2(-12, -12), new Vector2(210, 56));
 
             var viewport = UIFactory.Rect("Vista", bg.transform);
@@ -112,8 +124,10 @@ namespace JuegoApp
             // ----- Autos -----
             var carsTitle = UIFactory.Label("AutosTitulo", content, "Tus autos (tocá uno para verlo)", 22, UIFactory.Gold);
             carsTitle.Size(height: 36);
+            Tag(carsTitle, GarageSection.Cars);
             carsRow = UIFactory.Rect("Autos", content);
             carsRowSize = carsRow.Size(height: 110);
+            Tag(carsRow, GarageSection.Cars);
             carsGrid = carsRow.gameObject.AddComponent<GridLayoutGroup>();
             carsGrid.spacing = new Vector2(10, 10);
             carsGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
@@ -130,6 +144,19 @@ namespace JuegoApp
             carStatsText = UIFactory.Label("DatosAuto", content, "", 20, Color.white, TextAnchor.UpperLeft);
             carStatsText.supportRichText = true;
             carStatsSize = carStatsText.Size(height: 90);
+            Tag(carStatsText, GarageSection.Cars, GarageSection.Parts);
+
+            // Comprar el auto que estás mirando (se ve en "Autos" cuando no es tuyo)
+            var br = UIFactory.Panel("Comprar", content, new Color(1, 1, 1, 0.06f));
+            br.Size(height: 84);
+            var bh = UIFactory.Horizontal(br.gameObject, 10, 6);
+            bh.childForceExpandWidth = false;
+            buyInfo = UIFactory.Label("Info", br.transform, "", 20, Color.white);
+            buyInfo.supportRichText = true;
+            buyInfo.Size(width: 240).flexibleWidth = 1;
+            buyBtn = UIFactory.Button("Comprar", br.transform, "", UIFactory.GreenColor, () => { if (current != null && viewing != null) current.TryBuyCar(viewing); }, 20);
+            buyBtn.Size(width: 190);
+            buyRow = br.gameObject;
 
             foreach (var p in GarageCatalog.Parts)
             {
@@ -145,11 +172,13 @@ namespace JuegoApp
                 var btn = UIFactory.Button("Mejorar", row.transform, "", UIFactory.GreenColor, () => OnUpgradePart(part), 20);
                 btn.Size(width: 190);
                 partRows.Add((part, info, btn));
+                Tag(row, GarageSection.Parts);
             }
 
             // ----- Carreras -----
             var raceTitle = UIFactory.Label("CarrerasTitulo", content, "Carreras (corrés con el auto elegido)", 22, UIFactory.Gold);
             raceTitle.Size(height: 40);
+            Tag(raceTitle, GarageSection.Races);
             foreach (var c in GarageCatalog.Circuits)
             {
                 var circuit = c;
@@ -167,11 +196,13 @@ namespace JuegoApp
                 var race = UIFactory.Button("Carrera", buttons, "", UIFactory.GreenColor, () => OnRace(circuit, RaceMode.Bots), 20);
                 var trial = UIFactory.Button("Contrarreloj", buttons, "", UIFactory.ButtonColor, () => OnRace(circuit, RaceMode.TimeTrial), 20);
                 circuitRows.Add((circuit, info, race, trial));
+                Tag(row, GarageSection.Races);
             }
 
             // ----- Micro y avión (Etapa 6) -----
             var travelTitle = UIFactory.Label("ViajesTitulo", content, "Vehículos para viajar (se usan desde el botón Mapa)", 22, UIFactory.Gold);
             travelTitle.Size(height: 40);
+            Tag(travelTitle, GarageSection.Vehicles);
             foreach (var v in WorldCatalog.Vehicles)
             {
                 var vehicle = v;
@@ -187,6 +218,7 @@ namespace JuegoApp
                     () => GameManager.Instance.World.TryBuildVehicle(vehicle, current), 20);
                 btn.Size(width: 190);
                 vehicleRows.Add((vehicle, info, btn));
+                Tag(row, GarageSection.Vehicles);
             }
 
             var note = UIFactory.Label("Nota", content,
@@ -194,12 +226,27 @@ namespace JuegoApp
                 "Comparar tus tiempos de contrarreloj con amigos llega con el modo online.", 18,
                 new Color(0.8f, 0.8f, 0.85f), TextAnchor.UpperLeft);
             note.Size(height: 80);
+            Tag(note, GarageSection.Races);
 
             // Que el texto de todos los botones se achique solo si no entra
             foreach (var t in content.GetComponentsInChildren<Text>(true))
                 if (t.GetComponentInParent<Button>() != null) FitText(t, 13, t.fontSize);
 
             root.SetActive(false);
+        }
+
+        void Tag(Component c, params GarageSection[] where) => tagged.Add((c.gameObject, where));
+
+        /// <summary>Muestra solo lo de la parte elegida (o todo).</summary>
+        void ApplySection()
+        {
+            foreach (var (go, where) in tagged)
+            {
+                bool show = section == GarageSection.All;
+                foreach (var w in where) if (w == section) show = true;
+                go.SetActive(show);
+            }
+            closeText.text = GarageView3D.IsOpen ? "Volver al garage" : "Volver a la ciudad";
         }
 
         static void FitText(Text t, int min, int max)
@@ -232,13 +279,15 @@ namespace JuegoApp
 
         // ================= Comportamiento =================
 
-        void Open(GarageInterior interior)
+        void Open(GarageInterior interior, GarageSection s)
         {
             if (current != null) current.Changed -= Refresh;
             current = interior;
             current.Changed += Refresh;
             viewing = current.SelectedCar;
+            section = s;
             root.SetActive(true);
+            ApplySection();
             Refresh();
         }
 
@@ -247,7 +296,8 @@ namespace JuegoApp
             if (current != null) current.Changed -= Refresh;
             current = null;
             root.SetActive(false);
-            GameEvents.RaiseCityChanged();
+            // Si se entró desde el garage en 3D, se vuelve ahí; si no, a la ciudad
+            if (!GarageView3D.IsOpen) GameEvents.RaiseCityChanged();
         }
 
         void OnCar(CarDefinition car)
@@ -308,7 +358,19 @@ namespace JuegoApp
             carStatsText.text =
                 $"<b>{viewing.DisplayName}</b>: {viewing.Description}\n" +
                 $"Velocidad {s.TopSpeed * 3.6f:0} km/h   Aceleración {s.Accel:0.0}   Giro {s.Handling:0}   Fuera de pista {s.OffroadGrip * 100:0}%\n" +
-                (owned ? "Mejorá sus piezas acá abajo:" : "<color=#FFC857>Todavía no lo tenés. Tocá un botón de abajo para comprarlo.</color>");
+                (owned ? (section == GarageSection.Cars ? "Para mejorar sus piezas, tocá el panel de herramientas del garage." : "Mejorá sus piezas acá abajo:")
+                       : "<color=#FFC857>Todavía no lo tenés. Tocá el botón de abajo para comprarlo.</color>");
+
+            // Fila para comprar: solo en "Autos" y si el auto que mirás no es tuyo
+            buyRow.SetActive(!owned && (section == GarageSection.Cars || section == GarageSection.All));
+            if (!owned)
+            {
+                bool canBuy = current.CanBuyCar(viewing, out var whyNot);
+                buyInfo.text = $"<b>{viewing.DisplayName}</b>\n{UIUtil.Money(viewing.Price)} monedas";
+                UIFactory.SetButtonText(buyBtn, canBuy ? $"Comprar\n{UIUtil.Money(viewing.Price)}" : whyNot);
+                buyBtn.interactable = canBuy;
+                UIFactory.SetButtonColor(buyBtn, canBuy && wallet.CanAfford(CurrencyType.Coins, viewing.Price) ? UIFactory.GreenColor : UIFactory.DisabledColor);
+            }
 
             foreach (var (part, info, btn) in partRows)
             {

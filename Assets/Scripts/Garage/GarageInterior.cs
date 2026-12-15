@@ -50,7 +50,7 @@ namespace JuegoApp
         public void Open(Building b)
         {
             building = b;
-            GarageScreen.Show(this);
+            GarageView3D.Show(this);
         }
 
         public string SaveState() => JsonUtility.ToJson(state);

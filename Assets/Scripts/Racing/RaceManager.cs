@@ -50,6 +50,7 @@ namespace JuegoApp
         {
             if (instance != null) return;
             GarageScreen.Hide();
+            GarageView3D.Suspend();
             var go = new GameObject("Carrera");
             instance = go.AddComponent<RaceManager>();
             instance.Setup(garage, circuit, mode, autopilot);
@@ -314,7 +315,7 @@ namespace JuegoApp
             if (!finished && phase != Phase.Finished) GameEvents.RaiseToast("Saliste de la carrera (sin premio)");
             var g = garage;
             Cleanup();
-            if (g != null) GarageScreen.Show(g);
+            if (g != null) GarageView3D.Show(g);
         }
 
         void Cleanup()

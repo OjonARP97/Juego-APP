@@ -135,18 +135,23 @@ if (ok) {
 }
 
 // 7) Garage y carrera en el celular parado: capturas para ver que todo entre y se pueda tocar.
-for (const [mode, what] of [['garage-celular', 'Garage celular'], ['carrera-celular', 'Carrera celular']]) {
+//    El garage por dentro en 3D se saca en celular y en compu.
+for (const [mode, what, phone, file] of [
+  ['garage-celular', 'Garage celular', true, 'garage-celular'],
+  ['garage-celular', 'Garage celular', false, 'garage-compu'],
+  ['carrera-celular', 'Carrera celular', true, 'carrera-celular'],
+]) {
   if (!ok) break;
   const sep = url.includes('?') ? '&' : '?';
   const res = await run(url + sep + 'prueba=' + mode, {
     doneText: `[Juego] ${what} list`,
     timeoutMs: 240000,
-    shotFile: `smoke-test-${mode}.png`,
+    shotFile: `smoke-test-${file}.png`,
     shotWhen: `[Juego] ${what}: foto`,
-    viewport: { width: 390, height: 844 },
-    phone: true,
+    viewport: phone ? { width: 390, height: 844 } : undefined,
+    phone,
   });
-  ok = check(res, `${what} (captura)`);
+  ok = check(res, `${what} ${phone ? '' : 'en compu '}(captura)`);
 }
 
 await browser.close();
