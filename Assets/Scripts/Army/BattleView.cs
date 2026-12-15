@@ -48,12 +48,55 @@ namespace JuegoApp
         /// onClose se llama al tocar "Volver".
         /// </summary>
         public static void Show(BattleSim sim, string title, Color ground, bool playerAttacks, float speed,
-                                Func<BattleSim, string> onFinished, Action onClose)
+                                Func<BattleSim, string> onFinished, Action onClose, DefenseScenario scenario = null)
         {
             if (instance != null) return;
             var go = new GameObject("Batalla");
             instance = go.AddComponent<BattleView>();
+            instance.scenario = scenario;
             instance.Setup(sim, title, ground, playerAttacks, speed, onFinished, onClose);
+        }
+
+        DefenseScenario scenario;
+        readonly List<SpriteRenderer> billboards = new List<SpriteRenderer>();
+
+        /// <summary>Un dibujo parado mirando a la cámara (defensas, pinos).</summary>
+        SpriteRenderer Billboard(string path, Vector3 localPos, float width)
+        {
+            var sprite = IsoView.Load(path);
+            if (sprite == null) return null;
+            var go = new GameObject(path);
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = localPos;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            float w = sprite.bounds.size.x;
+            go.transform.localScale = Vector3.one * (w > 0 ? width / w : 1f);
+            billboards.Add(sr);
+            return sr;
+        }
+
+        /// <summary>Lo que se ve del escenario de defensa: río con puente o pinos a los costados.</summary>
+        void BuildScenario()
+        {
+            if (scenario == null) return;
+            if (scenario.River)
+            {
+                BuildingVisuals.Part(PrimitiveType.Cube, transform, new Vector3(-21, 0.02f, 0), new Vector3(7, 0.04f, 60), new Color(0.45f, 0.65f, 0.8f));
+                BuildingVisuals.Part(PrimitiveType.Cube, transform, new Vector3(-21, 0.25f, 0), new Vector3(8, 0.5f, 6.5f), new Color(0.6f, 0.6f, 0.6f));
+            }
+            if (scenario.Forest)
+            {
+                var rng = new System.Random(5);
+                for (int i = 0; i < 46; i++)
+                {
+                    float x = -40 + (float)rng.NextDouble() * 70;
+                    float side = rng.Next(2) == 0 ? -1 : 1;
+                    float z = side * (14 + (float)rng.NextDouble() * 14);
+                    if (x > 8 && Mathf.Abs(z) < 22) continue; // lugar de las defensas y el banco
+                    Billboard("Gemini/Props/pino-grande", new Vector3(x, 0, z), 3.5f + (float)rng.NextDouble() * 2f);
+                }
+            }
         }
 
         void Setup(BattleSim sim, string title, Color ground, bool playerAttacks, float speed,
@@ -69,8 +112,10 @@ namespace JuegoApp
             transform.position = Origin;
             BuildingVisuals.Part(PrimitiveType.Cube, transform, new Vector3(0, -0.5f, 0), new Vector3(110, 1, 60), ground);
             // Camino del atacante hasta el banco
-            BuildingVisuals.Part(PrimitiveType.Cube, transform, new Vector3(-2, 0.01f, 0), new Vector3(66, 0.02f, 6), new Color(0.6f, 0.55f, 0.45f));
+            BuildingVisuals.Part(PrimitiveType.Cube, transform, new Vector3(-2, 0.01f, 0), new Vector3(66, 0.02f, 6),
+                scenario != null ? scenario.Path : new Color(0.6f, 0.55f, 0.45f));
 
+            BuildScenario();
             foreach (var f in sim.Fighters) bodies[f] = CreateBody(f);
             sim.Hit += OnHit;
 
@@ -97,6 +142,12 @@ namespace JuegoApp
         {
             var color = f.Team == myTeam ? MyColor : EnemyColor;
             var pos = new Vector3(f.Pos.x, 0, f.Pos.y);
+            if (f.Structure != null)
+            {
+                var sr = Billboard(f.Structure.SpritePath, pos, 5.5f);
+                if (sr != null) return sr.gameObject;
+                return BuildingVisuals.Part(PrimitiveType.Cube, transform, pos + new Vector3(0, 1.5f, 0), new Vector3(3, 3, 3), new Color(0.55f, 0.55f, 0.6f));
+            }
             if (f.IsBank)
             {
                 var bank = new GameObject("Banco").transform;
@@ -137,8 +188,8 @@ namespace JuegoApp
         {
             if (from.Unit != null && from.Unit.Range < 3f) return; // Cuerpo a cuerpo: sin disparo
             if (shots.Count > 40) return;
-            var a = new Vector3(from.Pos.x, from.IsBank ? 7.2f : 1f, from.Pos.y);
-            var b = new Vector3(to.Pos.x, to.IsBank ? 3f : 0.8f, to.Pos.y);
+            var a = new Vector3(from.Pos.x, from.IsBank ? 7.2f : from.Structure != null ? 4f : 1f, from.Pos.y);
+            var b = new Vector3(to.Pos.x, to.IsBank ? 3f : to.Structure != null ? 2f : 0.8f, to.Pos.y);
             var shot = BuildingVisuals.Part(PrimitiveType.Cube, transform, (a + b) * 0.5f,
                 new Vector3(0.12f, 0.12f, Vector3.Distance(a, b)), new Color(1f, 0.9f, 0.4f));
             shot.transform.localRotation = Quaternion.LookRotation(b - a);
@@ -215,6 +266,7 @@ namespace JuegoApp
             var reference = Screen.height > Screen.width ? new Vector2(720, 1280) : new Vector2(1280, 720);
             if (scaler.referenceResolution != reference) scaler.referenceResolution = reference;
             PlaceCamera();
+            foreach (var sr in billboards) if (sr != null) sr.transform.rotation = cam.transform.rotation;
 
             if (!sim.Finished)
             {
@@ -243,6 +295,13 @@ namespace JuegoApp
                 }
                 if (go.activeSelf != f.Alive) go.SetActive(f.Alive);
                 if (!f.Alive) continue;
+                if (f.Structure != null)
+                {
+                    // Las defensas no se mueven: solo titilan en rojo cuando les pegan
+                    var sr = go.GetComponent<SpriteRenderer>();
+                    if (sr != null) sr.color = sim.Time - f.LastHitTime < 0.15f ? new Color(1f, 0.6f, 0.6f) : Color.white;
+                    continue;
+                }
                 var target = new Vector3(f.Pos.x, 0, f.Pos.y);
                 var delta = target - go.transform.localPosition;
                 go.transform.localPosition = target;

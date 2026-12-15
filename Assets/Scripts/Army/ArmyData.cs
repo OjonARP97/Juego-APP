@@ -200,5 +200,7 @@ namespace JuegoApp
         public int raidsLost;
         public long totalStolen;
         public string lastRaidText = "";
+        public string scenario = "fortaleza";                                  // Escenario de defensa elegido
+        public List<DefensePlacement> defenses = new List<DefensePlacement>(); // Defensas puestas en el escenario
     }
 }

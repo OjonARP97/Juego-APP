@@ -33,18 +33,6 @@ namespace JuegoApp
             };
         }
 
-        /// <summary>Defensa del Banco Central: va solo dentro de la fortaleza y suma poder de defensa.</summary>
-        static BuildingDefinition Def(string id, string name, string art, long cost, int power, int unlock)
-        {
-            return new BuildingDefinition
-            {
-                Id = id, DisplayName = name, Art = art, Description = "Defensa del Banco Central: va dentro de la fortaleza.",
-                Category = BuildingCategory.Decoration, Shape = PlaceholderShape.Tower, Color = Color.white,
-                Size = 2, UnlockLevel = unlock, BuildCost = cost, BuildXp = 20, MaxLevel = 1,
-                Defense = power, Models = Levels(unlock),
-            };
-        }
-
         static readonly List<BuildingDefinition> all = new List<BuildingDefinition>
         {
             // ---------- Viviendas ----------
@@ -149,16 +137,6 @@ namespace JuegoApp
             Deco("parque",    "Parque de diversiones", "parque",    2, 0, 250, 8, 6, 2, 5, 8, 10),
             Deco("carrusel",  "Carrusel",              "carrusel",  2, 0, 200, 7, 5, 3, 5, 8, 10),
 
-            // ---------- Defensas del Banco Central (dibujos de Gemini de Toto) ----------
-            //   id, nombre, dibujo, precio, poder de defensa, nivel
-            Def("def_barricada", "Barricada con púas",   "barricada",      150, 15, 1),
-            Def("def_muralla",   "Muralla de piedra",    "muralla",        250, 25, 1),
-            Def("def_guardia",   "Puesto de guardia",    "guardia",        300, 30, 1),
-            Def("def_vigia",     "Torre de vigilancia",  "torre-vigia",    400, 40, 1),
-            Def("def_porton",    "Portón de hierro",     "porton",         500, 45, 1),
-            Def("def_arqueros",  "Torre de arqueros",    "torre-arqueros", 700, 60, 1),
-            Def("def_ballesta",  "Ballesta gigante",     "ballesta",       900, 75, 1),
-            Def("def_canon",     "Torre con cañón",      "torre-canon",   1200, 95, 1),
         };
 
         static Dictionary<string, BuildingDefinition> byId;

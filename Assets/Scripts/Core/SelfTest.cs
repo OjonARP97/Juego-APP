@@ -123,10 +123,6 @@ namespace JuegoApp
             if (city.CanPlace(bankDef, c, c)) Debug.LogError("[Prueba] El banco se pudo poner fuera de su zona");
             if (!city.CanPlace(bankDef, CityMap.BankZone.x, CityMap.BankZone.y)) Debug.LogError("[Prueba] El banco no entra en su zona");
             if (city.CanPlace(casa, CityMap.BankZone.x, CityMap.BankZone.y)) Debug.LogError("[Prueba] Se pudo construir una casa en la zona del banco");
-            var torre = BuildingCatalog.Get("def_vigia");
-            if (torre == null || !city.CanPlace(torre, CityMap.BankZone.x, CityMap.BankZone.y)) Debug.LogError("[Prueba] La defensa no entra en la fortaleza");
-            if (torre != null && city.CanPlace(torre, c, c)) Debug.LogError("[Prueba] Se pudo poner una defensa fuera de la fortaleza");
-            if (IsoView.Load("Gemini/Defensas/torre-canon") == null) Debug.LogError("[Prueba] Falta el dibujo de las defensas");
 
             // Calles: una cruz con semáforo en el medio
             int y0 = c + 6;
@@ -232,13 +228,8 @@ namespace JuegoApp
             Put("taller", c + 7, c - 11, 1); Put("fabrica", c + 9, c - 11, 4); Put("espionaje", c + 11, c - 11, 1);
             // Banco Central en su zona aparte
             Put("banco_central", CityMap.BankZone.x + 3, CityMap.BankZone.y + 3, 10);
-            // Defensas alrededor del banco, dentro de la fortaleza
-            string[] defs = { "def_vigia", "def_muralla", "def_ballesta", "def_muralla", "def_canon", "def_barricada", "def_arqueros", "def_guardia", "def_porton" };
-            int bx = CityMap.BankZone.x, by = CityMap.BankZone.y, dk = 0;
-            for (int k = 0; k < 5; k++) Put(defs[dk++ % defs.Length], bx + 2 * k, by, 1, "n1");
-            for (int k = 1; k < 5; k++) Put(defs[dk++ % defs.Length], bx, by + 2 * k, 1, "n1");
-            for (int k = 1; k < 5; k++) Put(defs[dk++ % defs.Length], bx + 2 * k, by + 8, 1, "n1");
-            for (int k = 1; k < 4; k++) Put(defs[dk++ % defs.Length], bx + 8, by + 2 * k, 1, "n1");
+            // Defensas: se arman dentro del banco (escenario de defensa): la foto muestra esa pantalla
+            var demoBank = city.BuildingAt(CityMap.BankZone.x + 3, CityMap.BankZone.y + 3)?.GetComponent<CentralBankInterior>();
 
             // Manzanas de decoración (fila del medio)
             Put("plaza", c - 14, c - 7, 1, "n10"); Put("fuente", c - 12, c - 7, 1, "n7"); Put("estatua", c - 11, c - 7, 1, "n10");
@@ -266,6 +257,14 @@ namespace JuegoApp
                 // La foto muestra la fortaleza con el banco y sus defensas
                 cam.LookAt(city.Grid.AreaCenter(CityMap.BankZone.x, CityMap.BankZone.y, CityMap.BankZone.width, CityMap.BankZone.height));
                 cam.SetZoom(12f);
+            }
+            if (demoBank != null)
+            {
+                gm.Wallet.Add(CurrencyType.Coins, 20000);
+                string[] ids = { "muralla", "vigia", "barricada", "arqueros", "porton", "ballesta", "guardia", "canon" };
+                int[] demoSlots = { 1, 6, 11, 16, 21, 3, 8, 13, 18, 23, 4, 14 };
+                for (int k = 0; k < demoSlots.Length; k++) demoBank.TryPlaceDefense(demoSlots[k], DefenseCatalog.Get(ids[k % ids.Length]), out _);
+                DefenseSetupScreen.Show(demoBank);
             }
             yield return new WaitForSeconds(1.5f);
             Debug.Log("[Juego] Demo Valdoria: foto");
@@ -336,6 +335,24 @@ namespace JuegoApp
             if (!CentralBankScreen.IsOpen) Debug.LogError("[Prueba] No se abrió la pantalla del banco");
             bank.ResolveRaid();
             if (bank.RaidsDefended + bank.RaidsLost != 1) Debug.LogError("[Prueba] No se resolvió el ataque de bandidos");
+            // Escenario de defensa: se elige el escenario y se ponen defensas adentro del banco
+            bank.SetScenario("puente");
+            if (bank.Scenario.Id != "puente") Debug.LogError("[Prueba] No se cambió el escenario de defensa");
+            int before = bank.DefensePower;
+            int firstSlot = -1;
+            for (int i = 0; i < DefenseCatalog.Cols * DefenseCatalog.Rows && firstSlot < 0; i++) if (bank.Scenario.HasSlot(i)) firstSlot = i;
+            if (!bank.TryPlaceDefense(firstSlot, DefenseCatalog.Get("canon"), out var why)) Debug.LogError("[Prueba] No se pudo poner una defensa: " + why);
+            bank.TryPlaceDefense(firstSlot + 1, DefenseCatalog.Get("muralla"), out _);
+            if (bank.TryPlaceDefense(0, DefenseCatalog.Get("vigia"), out _)) Debug.LogError("[Prueba] Se pudo poner una defensa fuera del escenario");
+            if (bank.DefensePower <= before) Debug.LogError("[Prueba] Las defensas no suman poder");
+            DefenseSetupScreen.Show(bank);
+            yield return new WaitForSeconds(0.3f);
+            if (!DefenseSetupScreen.IsOpen) Debug.LogError("[Prueba] No se abrió el escenario de defensa");
+            DefenseSetupScreen.Current.Close(false);
+            var withDefenses = new BattleSim(ArmyCatalog.RaidArmy(1, 0), null, 2000, 18, 3);
+            withDefenses.AddStructures(bank.Defenses);
+            withDefenses.RunToEnd();
+            if (IsoView.Load("Gemini/Defensas/torre-canon") == null) Debug.LogError("[Prueba] Falta el dibujo de las defensas");
             bank.WatchDrill(4f);
             yield return new WaitForSeconds(1.5f);
             if (BattleView.Current == null) { Debug.LogError("[Prueba] No arrancó el simulacro"); yield break; }
