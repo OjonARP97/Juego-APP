@@ -60,13 +60,15 @@ namespace JuegoApp
             Title("Tus vehículos para viajar");
             vehiclesText = Paragraph("", 30 * WorldCatalog.Vehicles.Count + 30, 18);
 
-            Title($"Provincias de {WorldCatalog.Home.CountryName} (en micro)");
-            foreach (var reg in WorldCatalog.Regions)
-                if (reg.CountryId == WorldCatalog.HomeCountryId) AddRegionRow(reg);
-
-            Title("Otros países (en avión)");
-            foreach (var reg in WorldCatalog.Regions)
-                if (reg.CountryId != WorldCatalog.HomeCountryId) AddRegionRow(reg);
+            // Un bloque por país, el tuyo primero. Dentro del mismo país se viaja en micro; a otro país, en avión
+            foreach (var country in WorldCatalog.Countries)
+            {
+                bool home = country.Id == WorldCatalog.HomeCountryId;
+                Title(home ? $"{country.DisplayName}, tu país" : country.DisplayName);
+                Paragraph($"<i>{country.Style}</i>", 28, 15);
+                foreach (var reg in WorldCatalog.Regions)
+                    if (reg.CountryId == country.Id) AddRegionRow(reg);
+            }
 
             Paragraph("Cada provincia y cada país tiene su propia ciudad. Las monedas, las gemas y tu nivel son los mismos en todos lados.\n" +
                       "Las ciudades donde no estás siguen juntando monedas (hasta 8 horas) y te las pagan cuando volvés.\n" +

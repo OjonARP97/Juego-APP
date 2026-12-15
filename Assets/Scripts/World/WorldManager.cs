@@ -26,6 +26,9 @@ namespace JuegoApp
             State = state ?? new WorldSave();
             if (State.cities == null) State.cities = new List<RegionCitySave>();
             if (State.vehicles == null) State.vehicles = new List<VehicleBuildSave>();
+            // Partidas viejas: provincias que cambiaron de Id con el plan de 4 países
+            foreach (var c in State.cities) if (c != null) c.regionId = WorldCatalog.MigrateRegionId(c.regionId);
+            currentRegionId = WorldCatalog.MigrateRegionId(currentRegionId);
             State.cities.RemoveAll(c => c == null || WorldCatalog.GetRegion(c.regionId) == null);
             State.vehicles.RemoveAll(v => v == null || WorldCatalog.GetVehicle(v.vehicleId) == null);
             Current = WorldCatalog.GetRegion(currentRegionId) ?? WorldCatalog.Home;

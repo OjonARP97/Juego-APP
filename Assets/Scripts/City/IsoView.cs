@@ -33,14 +33,52 @@ namespace JuegoApp
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
         static readonly HashSet<string> missing = new HashSet<string>();
 
+        /// <summary>
+        /// Carpeta de dibujos del país donde estás (Resources/Gemini = Valdoria, Resources/Paises/NovaVerde, ...).
+        /// Cada dibujo se busca primero en la carpeta del país y, si no está, se usa el de Valdoria.
+        /// </summary>
+        public static string ArtFolder { get; private set; } = WorldCatalog.ValdoriaArt;
+
+        /// <summary>Cambia el país de los dibujos. Lo que se cree después usa los dibujos del país nuevo.</summary>
+        public static void SetArtFolder(string folder)
+        {
+            if (string.IsNullOrEmpty(folder)) folder = WorldCatalog.ValdoriaArt;
+            if (folder == ArtFolder) return;
+            ArtFolder = folder;
+            cache.Clear();
+        }
+
+        /// <summary>El mismo dibujo en la carpeta del país donde estás ("Gemini/Piso/cruce" -> "Paises/NovaVerde/Piso/cruce"), o null en Valdoria.</summary>
+        public static string CountryPath(string geminiPath)
+        {
+            const string g = WorldCatalog.ValdoriaArt + "/";
+            if (ArtFolder == WorldCatalog.ValdoriaArt || geminiPath == null || !geminiPath.StartsWith(g)) return null;
+            return ArtFolder + "/" + geminiPath.Substring(g.Length);
+        }
+
+        /// <summary>Carga una imagen entera (por ejemplo el fondo pintado), primero la del país y si no la de Valdoria.</summary>
+        public static Texture2D LoadTexture(string geminiPath)
+        {
+            var own = CountryPath(geminiPath);
+            Texture2D tex = own != null ? Resources.Load<Texture2D>(own) : null;
+            return tex != null ? tex : Resources.Load<Texture2D>(geminiPath);
+        }
+
         /// <summary>Carga un dibujo de Resources (por ejemplo "Valdoria/Edificios/casa-n1-cabana"). Null si no existe.</summary>
         public static Sprite Load(string path)
         {
             if (string.IsNullOrEmpty(path)) return null;
             if (cache.TryGetValue(path, out var s)) return s;
-            // Dibujos nuevos (estilo Gemini): si hay uno para este edificio o decoración, se usa ese
-            var gemini = GeminiPath(path);
-            if (gemini != null)
+            // Dibujos nuevos (estilo Gemini): si hay uno para este edificio o decoración, se usa ese.
+            // Si el país donde estás tiene su propia versión (Resources/Paises/...), va primero.
+            var gemini = GeminiPath(path) ?? (path.StartsWith(WorldCatalog.ValdoriaArt + "/") ? path : null);
+            var own = CountryPath(gemini);
+            if (own != null)
+            {
+                s = Resources.Load<Sprite>(own);
+                if (s != null) { cache[path] = s; return s; }
+            }
+            if (gemini != null && gemini != path)
             {
                 s = Resources.Load<Sprite>(gemini);
                 if (s != null) { cache[path] = s; return s; }

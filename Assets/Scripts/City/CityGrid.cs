@@ -213,12 +213,14 @@ namespace JuegoApp
         }
 
         /// <summary>
-        /// Etapa 6: cada provincia o país tiene su cielo y su paisaje. Por ahora todos usan los dibujos de Valdoria
-        /// (los otros 3 países se dibujan más adelante); cambian el cielo y la ubicación de los árboles.
+        /// Etapa 6: cada provincia o país tiene su cielo y su paisaje. Los edificios, el piso, los autos y el fondo
+        /// pintado salen de la carpeta del país (Resources/Paises/...); lo que todavía no está dibujado usa lo de Valdoria.
         /// </summary>
         public void ApplyTheme(RegionDefinition r)
         {
             if (r == null) return;
+            var country = WorldCatalog.CountryOf(r);
+            IsoView.SetArtFolder(country != null ? country.ArtFolder : WorldCatalog.ValdoriaArt);
             int seed = 1234;
             if (r.Id != WorldCatalog.HomeRegionId) foreach (char ch in r.Id) seed = seed * 31 + ch; // fijo para cada lugar
             if (landscape != null) landscape.Build(this, seed & 0x7FFFFFFF);

@@ -23,6 +23,15 @@ namespace JuegoApp
         public Color GroundA, GroundB, Outer, Leaves, Trunk, Sky;
     }
 
+    /// <summary>Un país: define el estilo de los edificios (cada país tiene sus propios dibujos).</summary>
+    public class CountryDefinition
+    {
+        public string Id;
+        public string DisplayName;
+        public string Style;
+        public string ArtFolder;   // Carpeta en Resources con sus dibujos (misma forma que Resources/Gemini)
+    }
+
     /// <summary>Vehículos para viajar. Se construyen solo adentro del garage y sirven en todos los mundos.</summary>
     public class TravelVehicleDefinition
     {
@@ -64,41 +73,83 @@ namespace JuegoApp
                 Price = 600, BuildSeconds = 20, UnlockLevel = 1, UnlockGarageLevel = 1 },
         };
 
+        /// <summary>
+        /// Los 4 países del plan (estilo-visual/listado-construcciones.md). El país define el estilo de los edificios
+        /// (sus dibujos van en Resources/{ArtFolder}); la provincia cambia el paisaje y el bonus.
+        /// Si a un país le falta un dibujo, se usa el de Valdoria (Resources/Gemini).
+        /// </summary>
+        public static readonly List<CountryDefinition> Countries = new List<CountryDefinition>
+        {
+            new CountryDefinition { Id = HomeCountryId, DisplayName = "Valdoria", ArtFolder = ValdoriaArt,
+                Style = "Rústico, madera en todos los edificios. Nieve." },
+            new CountryDefinition { Id = "novaverde", DisplayName = "Nova Verde", ArtFolder = "Paises/NovaVerde",
+                Style = "Ventanales grandes y ladrillos de colores. Bosque." },
+            new CountryDefinition { Id = "ferrania", DisplayName = "Ferrania", ArtFolder = "Paises/Ferrania",
+                Style = "Moderno y urbano. Ciudad." },
+            new CountryDefinition { Id = "solmara", DisplayName = "Solmara", ArtFolder = "Paises/Solmara",
+                Style = "Casas de playa: paja, madera y cuarzo. Playa." },
+        };
+
+        /// <summary>Carpeta de los dibujos de Valdoria (los de respaldo de todos los países).</summary>
+        public const string ValdoriaArt = "Gemini";
+
+        static RegionDefinition R(string id, string name, string countryId, string desc, int unlock, BuildingCategory? bonus, float pct,
+            Color ground, Color outer, Color leaves, Color trunk, Color sky)
+        {
+            var c = GetCountry(countryId);
+            return new RegionDefinition
+            {
+                Id = id, DisplayName = name, CountryId = countryId, CountryName = c != null ? c.DisplayName : countryId,
+                Description = desc, UnlockLevel = unlock, BonusCategory = bonus, IncomeBonus = pct,
+                GroundA = ground, GroundB = new Color(ground.r * 0.94f, ground.g * 0.94f, ground.b * 0.94f), Outer = outer, Leaves = leaves, Trunk = trunk, Sky = sky,
+            };
+        }
+
+        static Color C(float r, float g, float b) => new Color(r, g, b);
+
+        // 4 países con 3 provincias cada uno. Los Id se guardan en la partida: no cambiarlos.
+        // PRUEBA: todos desde el nivel 1. Los niveles finales van anotados al lado.
         public static readonly List<RegionDefinition> Regions = new List<RegionDefinition>
         {
-            // ---------- Tu país: Valdoria ----------
-            new RegionDefinition { Id = HomeRegionId, DisplayName = "Llanura Serena", CountryId = HomeCountryId, CountryName = "Valdoria",
-                Description = "Tu provincia de origen. Campo verde y tranquilo.",
-                UnlockLevel = 1, BonusCategory = BuildingCategory.House, IncomeBonus = 0.10f,
-                GroundA = new Color(0.45f, 0.72f, 0.38f), GroundB = new Color(0.41f, 0.67f, 0.35f), Outer = new Color(0.3f, 0.5f, 0.28f),
-                Leaves = new Color(0.2f, 0.5f, 0.22f), Trunk = new Color(0.45f, 0.3f, 0.18f), Sky = new Color(0.55f, 0.78f, 0.95f) },
-            // PRUEBA: nivel 1.  Final: nivel 12.
-            new RegionDefinition { Id = "costa", DisplayName = "Costa Dorada", CountryId = HomeCountryId, CountryName = "Valdoria",
-                Description = "Playas y turistas: los locales venden más.",
-                UnlockLevel = 1, BonusCategory = BuildingCategory.Shop, IncomeBonus = 0.25f,
-                GroundA = new Color(0.9f, 0.82f, 0.58f), GroundB = new Color(0.86f, 0.77f, 0.53f), Outer = new Color(0.3f, 0.6f, 0.85f),
-                Leaves = new Color(0.3f, 0.65f, 0.3f), Trunk = new Color(0.6f, 0.45f, 0.25f), Sky = new Color(0.5f, 0.82f, 1f) },
-            // PRUEBA: nivel 1.  Final: nivel 14.
-            new RegionDefinition { Id = "sierras", DisplayName = "Sierras del Viento", CountryId = HomeCountryId, CountryName = "Valdoria",
-                Description = "Montañas con minas: las fábricas producen más.",
-                UnlockLevel = 1, BonusCategory = BuildingCategory.Factory, IncomeBonus = 0.25f,
-                GroundA = new Color(0.52f, 0.6f, 0.4f), GroundB = new Color(0.48f, 0.55f, 0.37f), Outer = new Color(0.5f, 0.47f, 0.42f),
-                Leaves = new Color(0.15f, 0.38f, 0.2f), Trunk = new Color(0.4f, 0.28f, 0.18f), Sky = new Color(0.6f, 0.72f, 0.85f) },
+            // ---------- Valdoria (tu país): nieve ----------
+            // "llanura" es la provincia de origen de siempre (se llamaba Llanura Serena; en el plan nuevo es Nevalia)
+            R(HomeRegionId, "Nevalia", HomeCountryId, "Tu provincia de origen. Pueblo nevado y tranquilo.", 1,
+                BuildingCategory.House, 0.10f, C(0.93f, 0.95f, 0.98f), C(0.8f, 0.85f, 0.92f), C(0.12f, 0.35f, 0.25f), C(0.35f, 0.25f, 0.18f), C(0.75f, 0.82f, 0.9f)),
+            R("lagos", "Lagos Claros", HomeCountryId, "Lagos congelados y pesca: los restaurantes se llenan.", 1, // Final: nivel 12
+                BuildingCategory.Restaurant, 0.25f, C(0.88f, 0.93f, 0.97f), C(0.55f, 0.75f, 0.9f), C(0.15f, 0.4f, 0.3f), C(0.35f, 0.25f, 0.18f), C(0.68f, 0.84f, 0.96f)),
+            R("sierras", "Sierras del Viento", HomeCountryId, "Montañas con minas: las fábricas producen más.", 1, // Final: nivel 14
+                BuildingCategory.Factory, 0.25f, C(0.82f, 0.85f, 0.88f), C(0.5f, 0.47f, 0.42f), C(0.15f, 0.38f, 0.2f), C(0.4f, 0.28f, 0.18f), C(0.6f, 0.72f, 0.85f)),
 
-            // ---------- Otros países ----------
-            // PRUEBA: nivel 1.  Final: nivel 18.
-            new RegionDefinition { Id = "nevalia", DisplayName = "Nevalia", CountryId = "nevalia", CountryName = "Nevalia",
-                Description = "País de nieve. Con el frío, los restaurantes se llenan.",
-                UnlockLevel = 1, BonusCategory = BuildingCategory.Restaurant, IncomeBonus = 0.40f,
-                GroundA = new Color(0.93f, 0.95f, 0.98f), GroundB = new Color(0.87f, 0.9f, 0.95f), Outer = new Color(0.8f, 0.85f, 0.92f),
-                Leaves = new Color(0.12f, 0.35f, 0.25f), Trunk = new Color(0.35f, 0.25f, 0.18f), Sky = new Color(0.75f, 0.82f, 0.9f) },
-            // PRUEBA: nivel 1.  Final: nivel 22.
-            new RegionDefinition { Id = "arenal", DisplayName = "Arenal del Sol", CountryId = "arenal", CountryName = "Arenal del Sol",
-                Description = "País del desierto, rico en petróleo: todos los edificios ganan más.",
-                UnlockLevel = 1, BonusCategory = null, IncomeBonus = 0.15f,
-                GroundA = new Color(0.88f, 0.7f, 0.42f), GroundB = new Color(0.84f, 0.66f, 0.39f), Outer = new Color(0.8f, 0.6f, 0.35f),
-                Leaves = new Color(0.35f, 0.55f, 0.25f), Trunk = new Color(0.55f, 0.4f, 0.2f), Sky = new Color(0.95f, 0.85f, 0.6f) },
+            // ---------- Nova Verde: bosque ----------
+            R("bosque", "Bosque Alto", "novaverde", "Bosque de árboles gigantes: las casas ganan más.", 1, // Final: nivel 18
+                BuildingCategory.House, 0.30f, C(0.36f, 0.6f, 0.3f), C(0.2f, 0.42f, 0.2f), C(0.15f, 0.45f, 0.18f), C(0.4f, 0.27f, 0.16f), C(0.6f, 0.82f, 0.95f)),
+            R("valle", "Valle Solar", "novaverde", "Valle con sol todo el año: los locales venden más.", 1, // Final: nivel 19
+                BuildingCategory.Shop, 0.30f, C(0.52f, 0.72f, 0.34f), C(0.4f, 0.6f, 0.28f), C(0.3f, 0.58f, 0.22f), C(0.45f, 0.3f, 0.18f), C(0.62f, 0.85f, 1f)),
+            R("llanura-verde", "Llanura Serena", "novaverde", "Campo verde y tranquilo: todos los edificios ganan un poco más.", 1, // Final: nivel 20
+                null, 0.12f, C(0.45f, 0.72f, 0.38f), C(0.3f, 0.5f, 0.28f), C(0.2f, 0.5f, 0.22f), C(0.45f, 0.3f, 0.18f), C(0.55f, 0.78f, 0.95f)),
+
+            // ---------- Ferrania: ciudad ----------
+            R("puerto", "Puerto Hierro", "ferrania", "Puerto industrial: las fábricas producen mucho más.", 1, // Final: nivel 24
+                BuildingCategory.Factory, 0.40f, C(0.6f, 0.62f, 0.64f), C(0.3f, 0.45f, 0.6f), C(0.25f, 0.5f, 0.3f), C(0.4f, 0.3f, 0.2f), C(0.65f, 0.75f, 0.85f)),
+            R("colinas", "Colinas Rojas", "ferrania", "Barrios en las colinas: los departamentos y casas ganan más.", 1, // Final: nivel 25
+                BuildingCategory.House, 0.35f, C(0.72f, 0.5f, 0.38f), C(0.55f, 0.35f, 0.25f), C(0.3f, 0.5f, 0.25f), C(0.45f, 0.3f, 0.2f), C(0.95f, 0.8f, 0.65f)),
+            R("bahia", "Bahía Cristal", "ferrania", "Centro lleno de gente: los locales venden mucho más.", 1, // Final: nivel 26
+                BuildingCategory.Shop, 0.40f, C(0.68f, 0.72f, 0.75f), C(0.25f, 0.55f, 0.8f), C(0.25f, 0.55f, 0.3f), C(0.4f, 0.3f, 0.2f), C(0.55f, 0.8f, 1f)),
+
+            // ---------- Solmara: playa ----------
+            R("costa", "Costa Dorada", "solmara", "Playas y turistas: los locales venden más.", 1, // Final: nivel 30
+                BuildingCategory.Shop, 0.45f, C(0.9f, 0.82f, 0.58f), C(0.3f, 0.6f, 0.85f), C(0.3f, 0.65f, 0.3f), C(0.6f, 0.45f, 0.25f), C(0.5f, 0.82f, 1f)),
+            R("arenal", "Arenal del Sol", "solmara", "Desierto rico en petróleo: todos los edificios ganan más.", 1, // Final: nivel 31
+                null, 0.20f, C(0.88f, 0.7f, 0.42f), C(0.8f, 0.6f, 0.35f), C(0.35f, 0.55f, 0.25f), C(0.55f, 0.4f, 0.2f), C(0.95f, 0.85f, 0.6f)),
+            R("oasis", "Oasis Ámbar", "solmara", "Oasis con palmeras: los restaurantes se llenan.", 1, // Final: nivel 32
+                BuildingCategory.Restaurant, 0.50f, C(0.86f, 0.74f, 0.5f), C(0.3f, 0.65f, 0.6f), C(0.25f, 0.6f, 0.3f), C(0.55f, 0.4f, 0.2f), C(0.9f, 0.85f, 0.65f)),
         };
+
+        /// <summary>Provincias que cambiaron de Id con el plan de 4 países (partidas viejas).</summary>
+        public static string MigrateRegionId(string id) => id == "nevalia" ? "lagos" : id;
+
+        public static CountryDefinition GetCountry(string id) => Countries.Find(c => c.Id == id);
+        public static CountryDefinition CountryOf(RegionDefinition r) => r != null ? GetCountry(r.CountryId) : null;
 
         public static RegionDefinition GetRegion(string id) => Regions.Find(r => r.Id == id);
         public static TravelVehicleDefinition GetVehicle(string id) => Vehicles.Find(v => v.Id == id);
