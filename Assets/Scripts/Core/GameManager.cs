@@ -122,6 +122,13 @@ namespace JuegoApp
 
             // Prueba automática de la versión web (la usa GitHub antes de publicar)
             var url = Application.absoluteURL ?? "";
+            // "?seleccionar=1": abre el panel del primer edificio (para la captura del celular)
+            if (url.Contains("seleccionar=1") && City.Buildings.Count > 0)
+            {
+                Building pick = null;
+                foreach (var bb in City.Buildings) if (bb != null && !bb.Definition.IsDecoration) { pick = bb; break; }
+                if (pick != null) Controller.Select(pick);
+            }
             // "?zoom=30": arranca con la cámara más lejos (para ver toda la pintura del paisaje)
             int zi = url.IndexOf("zoom=");
             if (zi >= 0)
