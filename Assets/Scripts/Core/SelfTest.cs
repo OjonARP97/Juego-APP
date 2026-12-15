@@ -101,7 +101,7 @@ namespace JuegoApp
             float limit = Time.realtimeSinceStartup + 120f;
             while (rm != null && rm.DebugRaceTime < 3f && Time.realtimeSinceStartup < limit) yield return null;
             Debug.Log("[Juego] Carrera celular: foto");
-            yield return new WaitForSeconds(2f);
+            yield return new WaitForSecondsRealtime(25f); // la captura tarda en el navegador de prueba
             if (rm != null) rm.End(false);
             Debug.Log("[Juego] Carrera celular lista");
         }
