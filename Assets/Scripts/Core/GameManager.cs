@@ -138,7 +138,12 @@ namespace JuegoApp
                 var zc = Camera.main != null ? Camera.main.GetComponent<CityCamera>() : null;
                 if (zc != null && int.TryParse(num, out int z)) zc.SetZoom(z);
             }
-            if (url.Contains("prueba=carrera"))
+            if (url.Contains("prueba=garage-celular") || url.Contains("prueba=carrera-celular"))
+            {
+                TestMode = true;
+                StartCoroutine(SelfTest.RunGaragePhoneShots(this, url.Contains("prueba=carrera-celular")));
+            }
+            else if (url.Contains("prueba=carrera"))
             {
                 TestMode = true;
                 StartCoroutine(SelfTest.RunRaceTest(this));

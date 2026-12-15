@@ -152,12 +152,13 @@ namespace JuegoApp
 
             // Resultado (aparece al terminar)
             var panel = UIFactory.Panel("Resultado", root, new Color(0.08f, 0.09f, 0.12f, 0.95f));
-            panel.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640, 380));
+            panel.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(600, 400));
             resultText = UIFactory.Label("Texto", panel.transform, "", 24, Color.white, TextAnchor.UpperCenter);
             resultText.supportRichText = true;
-            resultText.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(600, 260));
+            resultText.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(560, 280));
+            resultText.resizeTextForBestFit = true; resultText.resizeTextMinSize = 14; resultText.resizeTextMaxSize = 24;
             var row = UIFactory.Rect("Botones", panel.transform);
-            row.Place(new Vector2(0.5f, 0), new Vector2(0, 20), new Vector2(560, 64));
+            row.Place(new Vector2(0.5f, 0), new Vector2(0, 20), new Vector2(540, 70));
             UIFactory.Horizontal(row.gameObject, 16, 0).childForceExpandWidth = true;
             UIFactory.Button("OtraVez", row, "Correr de nuevo", UIFactory.ButtonColor, Restart, 22);
             UIFactory.Button("Garage", row, "Volver al garage", UIFactory.GreenColor, () => End(true), 22);
@@ -181,6 +182,7 @@ namespace JuegoApp
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             var reference = Screen.height > Screen.width ? new Vector2(720, 1280) : new Vector2(1280, 720);
             if (scaler.referenceResolution != reference) scaler.referenceResolution = reference;
+            ApplyOrientation(Screen.height > Screen.width);
 
             if (PointerInput.EscapePressed && phase != Phase.Finished) { End(false); return; }
 
@@ -211,6 +213,38 @@ namespace JuegoApp
             RefreshInfo();
         }
 
+        int layoutPortrait = -1;
+
+        /// <summary>
+        /// Celular parado: la cámara ve más ancho y desde un poco más arriba (si no, la pista queda muy angosta),
+        /// y los botones de manejo están un poco más arriba, lejos del borde de la pantalla.
+        /// </summary>
+        void ApplyOrientation(bool portrait)
+        {
+            if (raceCam != null)
+            {
+                float aspect = raceCam.aspect > 0 ? raceCam.aspect : 16f / 9f;
+                // Ángulo vertical que da unos 65 grados de ancho, entre 60 y 95 para que no se deforme
+                float wantH = 65f * Mathf.Deg2Rad;
+                float v = 2f * Mathf.Atan(Mathf.Tan(wantH / 2f) / aspect) * Mathf.Rad2Deg;
+                raceCam.fieldOfView = Mathf.Clamp(v, 60f, 95f);
+            }
+            int p = portrait ? 1 : 0;
+            if (p == layoutPortrait) return;
+            layoutPortrait = p;
+            float size = 140f; // en el celular parado entran justo los cuatro sin tocarse
+            float gap = 8f, edge = 12f, bottom = portrait ? 60f : 20f;
+            void Put(HoldButton b, Vector2 anchor, float x)
+            {
+                var rt = (RectTransform)b.transform;
+                rt.Place(anchor, new Vector2(x, bottom), new Vector2(size, size));
+            }
+            Put(leftBtn, new Vector2(0, 0), edge);
+            Put(rightBtn, new Vector2(0, 0), edge + size + gap);
+            Put(brakeBtn, new Vector2(1, 0), -(edge + size + gap));
+            Put(gasBtn, new Vector2(1, 0), -edge);
+        }
+
         void ReadPlayerInput(out float throttle, out float steer)
         {
             var k = PointerInput.KeyboardMove;
@@ -222,7 +256,8 @@ namespace JuegoApp
         {
             if (raceCam == null || player == null) return;
             var t = player.transform;
-            var wantPos = t.position - t.forward * 9f + Vector3.up * 4.5f;
+            bool portrait = Screen.height > Screen.width;
+            var wantPos = t.position - t.forward * (portrait ? 10f : 9f) + Vector3.up * (portrait ? 6.5f : 4.5f);
             var cam = raceCam.transform;
             cam.position = Vector3.Lerp(cam.position, wantPos, Mathf.Clamp01(lerp));
             cam.rotation = Quaternion.LookRotation(t.position + t.forward * 5f + Vector3.up - cam.position);

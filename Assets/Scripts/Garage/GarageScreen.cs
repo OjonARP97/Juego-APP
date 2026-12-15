@@ -23,6 +23,10 @@ namespace JuegoApp
             new List<(CircuitDefinition, Text, Button, Button)>();
         readonly List<(TravelVehicleDefinition v, Text info, Button btn)> vehicleRows =
             new List<(TravelVehicleDefinition, Text, Button)>();
+        RectTransform carsRow;
+        GridLayoutGroup carsGrid;
+        LayoutElement carsRowSize, carStatsSize;
+        float layoutWidth = -1;
         CarDefinition viewing; // Auto que se está mirando (puede no ser tuyo todavía)
         float refreshTimer;
 
@@ -72,6 +76,7 @@ namespace JuegoApp
             titleText.rectTransform.pivot = new Vector2(0, 1);
             titleText.rectTransform.offsetMin = new Vector2(20, -70);
             titleText.rectTransform.offsetMax = new Vector2(-230, -10);
+            titleText.resizeTextForBestFit = true; titleText.resizeTextMinSize = 18; titleText.resizeTextMaxSize = 30;
 
             var close = UIFactory.Button("Volver", bg.transform, "Volver a la ciudad", UIFactory.RedColor, Close, 20);
             ((RectTransform)close.transform).Place(new Vector2(1, 1), new Vector2(-12, -12), new Vector2(210, 56));
@@ -102,37 +107,42 @@ namespace JuegoApp
 
             summaryText = UIFactory.Label("Resumen", content, "", 20, Color.white, TextAnchor.UpperLeft);
             summaryText.supportRichText = true;
-            summaryText.Size(height: 60);
+            summaryText.Size(height: 80);
 
             // ----- Autos -----
             var carsTitle = UIFactory.Label("AutosTitulo", content, "Tus autos (tocá uno para verlo)", 22, UIFactory.Gold);
             carsTitle.Size(height: 36);
-            var carsRow = UIFactory.Rect("Autos", content);
-            carsRow.Size(height: 110);
-            UIFactory.Horizontal(carsRow.gameObject, 10, 0).childForceExpandWidth = true;
+            carsRow = UIFactory.Rect("Autos", content);
+            carsRowSize = carsRow.Size(height: 110);
+            carsGrid = carsRow.gameObject.AddComponent<GridLayoutGroup>();
+            carsGrid.spacing = new Vector2(10, 10);
+            carsGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            carsGrid.constraintCount = 4;
+            carsGrid.cellSize = new Vector2(160, 110);
             foreach (var c in GarageCatalog.Cars)
             {
                 var car = c;
-                var b = UIFactory.Button("Auto_" + c.Id, carsRow, "", UIFactory.ButtonColor, () => OnCar(car), 17);
+                var b = UIFactory.Button("Auto_" + c.Id, carsRow, "", UIFactory.ButtonColor, () => OnCar(car), 20);
                 b.GetComponentInChildren<Text>().supportRichText = true;
                 carButtons.Add((car, b));
             }
 
-            carStatsText = UIFactory.Label("DatosAuto", content, "", 19, Color.white, TextAnchor.UpperLeft);
+            carStatsText = UIFactory.Label("DatosAuto", content, "", 20, Color.white, TextAnchor.UpperLeft);
             carStatsText.supportRichText = true;
-            carStatsText.Size(height: 84);
+            carStatsSize = carStatsText.Size(height: 90);
 
             foreach (var p in GarageCatalog.Parts)
             {
                 var part = p;
                 var row = UIFactory.Panel("Pieza_" + p.Type, content, new Color(1, 1, 1, 0.06f));
-                row.Size(height: 70);
+                row.Size(height: 84);
                 var h = UIFactory.Horizontal(row.gameObject, 10, 6);
                 h.childForceExpandWidth = false;
-                var info = UIFactory.Label("Info", row.transform, "", 18, Color.white);
+                var info = UIFactory.Label("Info", row.transform, "", 20, Color.white);
                 info.supportRichText = true;
-                info.Size(width: 300).flexibleWidth = 1;
-                var btn = UIFactory.Button("Mejorar", row.transform, "", UIFactory.GreenColor, () => OnUpgradePart(part), 18);
+                info.Size(width: 240).flexibleWidth = 1;
+                FitText(info, 14, 20);
+                var btn = UIFactory.Button("Mejorar", row.transform, "", UIFactory.GreenColor, () => OnUpgradePart(part), 20);
                 btn.Size(width: 190);
                 partRows.Add((part, info, btn));
             }
@@ -143,17 +153,19 @@ namespace JuegoApp
             foreach (var c in GarageCatalog.Circuits)
             {
                 var circuit = c;
+                // Texto arriba y los dos botones abajo, a todo lo ancho: así entra igual en el celular parado
                 var row = UIFactory.Panel("Circuito_" + c.Id, content, new Color(1, 1, 1, 0.06f));
-                row.Size(height: 84);
-                var h = UIFactory.Horizontal(row.gameObject, 10, 6);
-                h.childForceExpandWidth = false;
-                var info = UIFactory.Label("Info", row.transform, "", 17, Color.white);
+                row.Size(height: 160);
+                UIFactory.Vertical(row.gameObject, 8, 8);
+                var info = UIFactory.Label("Info", row.transform, "", 20, Color.white, TextAnchor.UpperLeft);
                 info.supportRichText = true;
-                info.Size(width: 260).flexibleWidth = 1;
-                var race = UIFactory.Button("Carrera", row.transform, "", UIFactory.GreenColor, () => OnRace(circuit, RaceMode.Bots), 17);
-                race.Size(width: 170);
-                var trial = UIFactory.Button("Contrarreloj", row.transform, "", UIFactory.ButtonColor, () => OnRace(circuit, RaceMode.TimeTrial), 17);
-                trial.Size(width: 170);
+                info.Size(height: 72);
+                FitText(info, 14, 20);
+                var buttons = UIFactory.Rect("Botones", row.transform);
+                buttons.Size(height: 64);
+                UIFactory.Horizontal(buttons.gameObject, 10, 0).childForceExpandWidth = true;
+                var race = UIFactory.Button("Carrera", buttons, "", UIFactory.GreenColor, () => OnRace(circuit, RaceMode.Bots), 20);
+                var trial = UIFactory.Button("Contrarreloj", buttons, "", UIFactory.ButtonColor, () => OnRace(circuit, RaceMode.TimeTrial), 20);
                 circuitRows.Add((circuit, info, race, trial));
             }
 
@@ -164,25 +176,58 @@ namespace JuegoApp
             {
                 var vehicle = v;
                 var row = UIFactory.Panel("Vehiculo_" + v.Id, content, new Color(1, 1, 1, 0.06f));
-                row.Size(height: 74);
+                row.Size(height: 90);
                 var h = UIFactory.Horizontal(row.gameObject, 10, 6);
                 h.childForceExpandWidth = false;
-                var info = UIFactory.Label("Info", row.transform, "", 17, Color.white);
+                var info = UIFactory.Label("Info", row.transform, "", 20, Color.white);
                 info.supportRichText = true;
-                info.Size(width: 260).flexibleWidth = 1;
+                info.Size(width: 240).flexibleWidth = 1;
+                FitText(info, 14, 20);
                 var btn = UIFactory.Button("Construir", row.transform, "", UIFactory.GreenColor,
-                    () => GameManager.Instance.World.TryBuildVehicle(vehicle, current), 17);
+                    () => GameManager.Instance.World.TryBuildVehicle(vehicle, current), 20);
                 btn.Size(width: 190);
                 vehicleRows.Add((vehicle, info, btn));
             }
 
             var note = UIFactory.Label("Nota", content,
                 "Controles: flechas o W A S D en la compu; botones en pantalla en el celular.\n" +
-                "Comparar tus tiempos de contrarreloj con amigos llega con el modo online.", 16,
+                "Comparar tus tiempos de contrarreloj con amigos llega con el modo online.", 18,
                 new Color(0.8f, 0.8f, 0.85f), TextAnchor.UpperLeft);
-            note.Size(height: 50);
+            note.Size(height: 80);
+
+            // Que el texto de todos los botones se achique solo si no entra
+            foreach (var t in content.GetComponentsInChildren<Text>(true))
+                if (t.GetComponentInParent<Button>() != null) FitText(t, 13, t.fontSize);
 
             root.SetActive(false);
+        }
+
+        static void FitText(Text t, int min, int max)
+        {
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = min;
+            t.resizeTextMaxSize = max;
+        }
+
+        /// <summary>
+        /// Acomoda la pantalla al ancho disponible: en la compu los 4 autos van en una fila;
+        /// en el celular parado van de a 2, más grandes, para que se puedan tocar y leer bien.
+        /// </summary>
+        void LayoutForWidth()
+        {
+            if (carsRow == null) return;
+            float w = ((RectTransform)carsRow.parent).rect.width - 12f; // menos el margen de la lista
+            if (w <= 0 || Mathf.Abs(w - layoutWidth) < 1f) return;
+            layoutWidth = w;
+            int cols = w < 900f ? 2 : 4;
+            int rows = Mathf.CeilToInt(GarageCatalog.Cars.Count / (float)cols);
+            float cellH = cols == 2 ? 96f : 110f;
+            carsGrid.constraintCount = cols;
+            carsGrid.cellSize = new Vector2((w - carsGrid.spacing.x * (cols - 1)) / cols, cellH);
+            float h = rows * cellH + (rows - 1) * carsGrid.spacing.y;
+            carsRowSize.preferredHeight = carsRowSize.minHeight = h;
+            float statsH = w < 900f ? 130f : 90f; // en el celular los datos del auto ocupan más renglones
+            carStatsSize.preferredHeight = carStatsSize.minHeight = statsH;
         }
 
         // ================= Comportamiento =================
@@ -326,6 +371,7 @@ namespace JuegoApp
             if (current == null || !root.activeSelf) return;
             var reference = Screen.height > Screen.width ? new Vector2(720, 1280) : new Vector2(1280, 720);
             if (scaler.referenceResolution != reference) scaler.referenceResolution = reference;
+            LayoutForWidth();
             if (PointerInput.CancelPressed) { Close(); return; }
             refreshTimer -= Time.unscaledDeltaTime;
             if (refreshTimer <= 0)

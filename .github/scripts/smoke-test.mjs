@@ -134,5 +134,20 @@ if (ok) {
   ok = check(phone, 'Celular con el panel del edificio');
 }
 
+// 7) Garage y carrera en el celular parado: capturas para ver que todo entre y se pueda tocar.
+for (const [mode, what] of [['garage-celular', 'Garage celular'], ['carrera-celular', 'Carrera celular']]) {
+  if (!ok) break;
+  const sep = url.includes('?') ? '&' : '?';
+  const res = await run(url + sep + 'prueba=' + mode, {
+    doneText: `[Juego] ${what} list`,
+    timeoutMs: 240000,
+    shotFile: `smoke-test-${mode}.png`,
+    shotWhen: `[Juego] ${what}: foto`,
+    viewport: { width: 390, height: 844 },
+    phone: true,
+  });
+  ok = check(res, `${what} (captura)`);
+}
+
 await browser.close();
 process.exit(ok ? 0 : 1);
