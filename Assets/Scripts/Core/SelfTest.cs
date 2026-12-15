@@ -76,6 +76,36 @@ namespace JuegoApp
             Debug.Log("[Juego] Prueba de carrera OK");
         }
 
+        /// <summary>
+        /// Capturas del garage en el celular: "?prueba=garage-celular" abre la pantalla del garage,
+        /// y "?prueba=carrera-celular" arranca una carrera con piloto automático. No guarda nada.
+        /// </summary>
+        public static IEnumerator RunGaragePhoneShots(GameManager gm, bool race)
+        {
+            yield return new WaitForSeconds(1f);
+            var b = SpawnSomewhere(gm, "garage");
+            var garage = b != null ? b.GetComponent<GarageInterior>() : null;
+            if (garage == null) { Debug.LogError("[Prueba] No se pudo armar el garage"); yield break; }
+            gm.Wallet.Add(CurrencyType.Coins, 20000);
+            garage.Open(b);
+            yield return new WaitForSeconds(1.5f);
+            if (!race)
+            {
+                Debug.Log("[Juego] Garage celular: foto");
+                yield return new WaitForSeconds(2f);
+                Debug.Log("[Juego] Garage celular listo");
+                yield break;
+            }
+            RaceManager.StartRace(garage, GarageCatalog.Circuits[0], RaceMode.Bots, autopilot: true);
+            var rm = RaceManager.Current;
+            float limit = Time.realtimeSinceStartup + 120f;
+            while (rm != null && rm.DebugRaceTime < 3f && Time.realtimeSinceStartup < limit) yield return null;
+            Debug.Log("[Juego] Carrera celular: foto");
+            yield return new WaitForSecondsRealtime(25f); // la captura tarda en el navegador de prueba
+            if (rm != null) rm.End(false);
+            Debug.Log("[Juego] Carrera celular lista");
+        }
+
         static Building SpawnSomewhere(GameManager gm, string id)
         {
             var def = BuildingCatalog.Get(id);
